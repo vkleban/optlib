@@ -3,11 +3,7 @@ Copyright (c) 2025  Yifan Bai, Yunxi Duan, Zichen Wang, Chenyi Li. All rights re
 Released under Apache 2.0 license as described in the file LICENSE.
 Author: Yifan Bai, Yunxi Duan, Zichen Wang, Chenyi Li
 -/
-import Mathlib.Analysis.Convex.Intrinsic
-import Mathlib.LinearAlgebra.Dual.Basis
-import Mathlib.LinearAlgebra.Dual.Lemmas
-import Mathlib.Analysis.NormedSpace.HahnBanach.Separation
-import Mathlib.Analysis.InnerProductSpace.Dual
+import Mathlib
 import Reaslib.ConvexAnalysis.IntrinsicInterior
 import Reaslib.ConvexAnalysis.ClosedFunction_Closure
 
@@ -28,7 +24,7 @@ local notation "⟪" a₁ ", " a₂ "⟫" => @inner ℝ _ _ a₁ a₂
 
 section closed_convex_affinesup
 
-variable [NormedAddCommGroup E] [NormedSpace ℝ E] {s : Set E} {f : E → EReal}
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {s : Set E} {f : E → EReal}
 
 section aux_structure
 
@@ -44,7 +40,7 @@ structure affine_minorant (s : Set E) (f : E → EReal) where
 Instance. If the domain is empty, then the affine minorant is nonempty.
 Purpose: nonemptiness of affine minorants in the special case where `s = ∅`.
 -/
-instance Nonempempty_of_empty (hs : s = ∅) : Nonempty (affine_minorant s f) := by
+theorem Nonempempty_of_empty (hs : s = ∅) : Nonempty (affine_minorant s f) := by
   use 0; simp [hs]
 
 /-
@@ -93,7 +89,7 @@ Instance. Let `f` be a proper, convex, closed function on a convex set `s`.
 Then there exists an affine minorant of `f` over `s`.
 Purpose: existence of affine minorants.
 -/
-instance Nonempty_affine_minorant (hsf : ProperFunction s f) (hf : ConvexOn ℝ s f)
+theorem Nonempty_affine_minorant (hsf : ProperFunction s f) (hf : ConvexOn ℝ s f)
     (hfcl : f.IsClosed s) :
     Nonempty (affine_minorant s f) := by
   by_cases hs : s = ∅
@@ -142,7 +138,7 @@ If there exists a point `x ∈ s` such that `f x = ⊥`, then `f` does not have
 affine minorant on `s`.
 Purpose: avoid the case that `f` has a `⊥` point.
 -/
-instance empty_affine_minorant (hfex : ∃ x ∈ s, f x = ⊥) :
+theorem empty_affine_minorant (hfex : ∃ x ∈ s, f x = ⊥) :
     IsEmpty (affine_minorant s f) := by
   refine isEmpty_iff.mpr ?_
   intro l

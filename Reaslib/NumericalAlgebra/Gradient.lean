@@ -2,9 +2,7 @@
 Copyright (c) 2025 Chenyi Li. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
-import Mathlib.Analysis.Calculus.Gradient.Basic
-import Mathlib.LinearAlgebra.Matrix.PosDef
-import Mathlib.Analysis.Matrix
+import Mathlib
 /-!
 # The gradient of matrix variable functions
 

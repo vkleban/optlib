@@ -3,13 +3,7 @@ Copyright (c) 2025  Zichen Wang, Chenyi Li. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Author: Zichen Wang, Chenyi Li
 -/
-import Mathlib.Data.EReal.Basic
-import Mathlib.Analysis.Convex.Function
-import Mathlib.Order.LiminfLimsup
-import Mathlib.Topology.Algebra.Order.LiminfLimsup
-import Mathlib.Topology.Defs.Filter
-import Mathlib.Analysis.Convex.Intrinsic
-import Mathlib.Topology.Semicontinuous
+import Mathlib
 import Reaslib.Basic.EReal
 /-!
 # Definitions of the proper functions
@@ -98,7 +92,8 @@ lemma convexOn_s_of_convexOn_dom_s_f {f : α → EReal} [NormedAddCommGroup α] 
 lemma convexOn_dom_s_f_of_convexOn_s {f : α → EReal} [NormedAddCommGroup α] [NormedSpace ℝ α]
     (hf : ConvexOn ℝ univ f) : ConvexOn ℝ (dom univ f) f := by
   constructor
-  · apply Convex.inter hf.1
+  · change Convex ℝ (univ ∩ {x | f x < ⊤})
+    apply Convex.inter hf.1
     intro x hx y hy a b ha hb hab
     obtain hf2 := hf.2 (x := x) (y := y) trivial trivial ha hb hab
     suffices f (a • x + b • y) < ⊤ by exact this
@@ -118,7 +113,7 @@ lemma ProperFunctionConvexOn_iff_ConvexOn {α : Type*} [AddCommMonoid α] [SMul 
   ⟨fun h ↦ ⟨h.1, fun _ hx _ hy _ _ ha hb hab => EReal.coe_le_coe_iff.mpr <| h.2 hx hy ha hb hab⟩,
     fun h ↦ ⟨h.1, fun _ hx _ hy _ _ ha hb hab => EReal.coe_le_coe_iff.mp <| h.2 hx hy ha hb hab⟩⟩
 
-instance (hsf : ProperFunction s f) (m : ℝ) (hm : m ≥ 0) : ProperFunction s (m • f) where
+theorem instProperFunctionHSMulRealForallERealOfGeOfNat (hsf : ProperFunction s f) (m : ℝ) (hm : m ≥ 0) : ProperFunction s (m • f) where
   uninfinity := by
     intro x hs
     simp only [Pi.smul_apply, gt_iff_lt]
@@ -182,7 +177,7 @@ lemma ConvexOn.sum {𝕜 : Type*} [Semiring 𝕜] [PartialOrder 𝕜] [IsOrdered
       <| hs (fun j hj => h j (Finset.mem_insert_of_mem hj))
 
 
-instance ProperFun_of_subset {α : Type*} {s t : Set α} {f : α → EReal}
+theorem ProperFun_of_subset {α : Type*} {s t : Set α} {f : α → EReal}
     {hsf : ProperFunction s f} (hs : t ⊆ (dom s f)) : ProperFunction t f where
   uninfinity := by
     intro x hx
@@ -210,7 +205,7 @@ instance RealFun_is_ProperFun {α : Type*} {s : Set α} {f : α → ℝ} :
     left;
     exact Set.not_nonempty_iff_eq_empty.mp hs
 
-noncomputable instance ProperFunction.add {α : Type*} {s : Set α} {f g : α → EReal}
+theorem ProperFunction.add {α : Type*} {s : Set α} {f g : α → EReal}
     [hsf : ProperFunction s f] [hsg : ProperFunction s g]
     (h : dom s f ∩ dom s g ≠ ∅) : ProperFunction s (f + g) where
   uninfinity := fun x hx => by
@@ -276,7 +271,7 @@ theorem effective_domain_sum_eq_intersection_univ {α : Type*} {n : ℕ} {f : Fi
   refine EReal.sum_lt_top_of_lt_top fun i ↦ hi i
 
 
-noncomputable instance ProperFunction.sum {α : Type*} {s : Set α} {n : ℕ} {f : Fin n → α → EReal}
+theorem ProperFunction.sum {α : Type*} {s : Set α} {n : ℕ} {f : Fin n → α → EReal}
     (hsf : ∀ i, ProperFunction s (f i)) (h : ⋂ i, dom s (f i) ≠ ∅) :
     ProperFunction s (∑ i, f i) := by
   induction n with
@@ -310,11 +305,8 @@ noncomputable instance ProperFunction.sum {α : Type*} {s : Set α} {n : ℕ} {f
       induction n with
     | zero =>
       simp;
-      refine Set.nonempty_iff_ne_empty.mp ?zero.a;
-      use x
-      simp;
-      simp at hxi
-      exact hxi 0
+      have h0 : x ∈ dom s (f 0) := Set.mem_iInter.mp hxi 0
+      exact ⟨x, h0.1, h0.2.ne⟩
     | succ n _ =>
       refine Set.nonempty_iff_ne_empty.mp ?_
       use x
@@ -370,6 +362,7 @@ lemma ProperFunctionConvexOn.sum' {α} [AddCommMonoid α] [SMul ℝ α]
       convert hp
       simp [hi]
       rw [add_comm]
+      rw [Finset.sum_image (by intro a _ b _ h; have h' := Subtype.ext_iff.mp h; exact Subtype.ext h')]
     have hpro : ∀ (i : { x // x ∈ s }), ProperFunction d (t1 i) := by
       intro j
       simp [t1]; exact hst ⟨j.1, by simp⟩
@@ -410,7 +403,7 @@ lemma ProperFunctionConvexOn.sum' {α} [AddCommMonoid α] [SMul ℝ α]
     apply ProperFunctionConvexOn.add hs1 (h ⟨i, by simp⟩)
 
 
-noncomputable instance ProperFunction.congr {α : Type*} {s : Set α} {f g : α → EReal}
+theorem ProperFunction.congr {α : Type*} {s : Set α} {f g : α → EReal}
     {hsf : ProperFunction s f} (h : ∀ x ∈ s, f x = g x) : ProperFunction s g where
   uninfinity := by
     intro x hx
@@ -484,9 +477,9 @@ noncomputable instance ProperFunction.add_real {α : Type*} {s : Set α} {f : α
   rw[ProperFunction.real_dom_univ]
   simp[dom]
   rcases hsf.existence_of_finite_value with hs1 | hs1
-  · exact fun _ ↦ hs hs1
+  · exact absurd hs1 hs
   have ⟨x ,hx⟩ := hs1
-  refine Set.Nonempty.ne_empty ⟨x, Set.mem_inter hx hx.1⟩
+  exact ⟨x, hx.1, hx.2.ne⟩
 
 noncomputable instance ProperFunction.proper_of_dom {α : Type*} {s : Set α} {f : α → EReal}
     [hsf : ProperFunction s f] :
@@ -503,7 +496,7 @@ noncomputable instance ProperFunction.proper_of_dom {α : Type*} {s : Set α} {f
   · exact hsf
   simp
 
-instance {f : E → EReal} {s : Set E} (hf : ∀ x ∈ s, ⊥ < f x ∧ f x < ⊤) :
+theorem instProperFunctionOfForallMemSetAndLtERealBotTop {f : E → EReal} {s : Set E} (hf : ∀ x ∈ s, ⊥ < f x ∧ f x < ⊤) :
     ProperFunction s f where
   uninfinity := fun x hx => (hf x hx).1
   existence_of_finite_value := by

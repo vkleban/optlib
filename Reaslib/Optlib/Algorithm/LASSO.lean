@@ -3,8 +3,7 @@ Copyright (c) 2024 Yuxuan Wu, Chenyi Li. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Yuxuan Wu, Chenyi Li
 -/
-import Mathlib.LinearAlgebra.Matrix.DotProduct
-import Mathlib.Analysis.CStarAlgebra.Matrix
+import Mathlib
 import Reaslib.Optlib.Algorithm.ProximalGradient
 
 set_option linter.unusedVariables false
@@ -57,129 +56,100 @@ lemma norm2eq_dot (x : EuclideanSpace ℝ (Fin m)) : ‖x‖₂ ^ 2 = x ⬝ᵥ x
 lemma real_inner_eq_dot (x y : EuclideanSpace ℝ (Fin m)) : @inner ℝ _ _ x y = x ⬝ᵥ y := by
   rw [EuclideanSpace.inner_eq_star_dotProduct]
   simp only [star_trivial, dotProduct]
-  congr 1
-  ext i
-  simp
-  ring
+  exact dotProduct_comm _ _
 
 /- gradient of a quadratic in ℝⁿ -/
 
+private lemma transpose_mulVec_dot (u : Fin m → ℝ) (v : Fin n → ℝ) :
+    (Aᵀ *ᵥ u) ⬝ᵥ v = u ⬝ᵥ (A *ᵥ v) := by
+  rw [← vecMul_transpose, transpose_transpose, dotProduct_mulVec]
+
 lemma quadratic_gradient : ∀ x : (EuclideanSpace ℝ (Fin n)),
     HasGradientAt (fun x : (EuclideanSpace ℝ (Fin n)) => ((A *ᵥ x) ⬝ᵥ (A *ᵥ x)))
-    ((2 : ℝ) • Aᵀ *ᵥ A *ᵥ x) x := by
-  by_cases hA : A = 0
-  · intro x
-    rw [hA]; simp; apply hasGradientAt_const
+    (WithLp.toLp 2 ((2 : ℝ) • Aᵀ *ᵥ A *ᵥ x)) x := by
   intro x
   rw [HasGradient_iff_Convergence_Point]
   intro ε εpos
   let normA := ‖(Matrix.toEuclideanLin ≪≫ₗ LinearMap.toContinuousLinearMap) A‖
-  have norm_mul (x : EuclideanSpace ℝ (Fin n)) :  ‖A *ᵥ x‖₂ ≤ normA * ‖x‖ := by
-    apply Matrix.l2_opNorm_mulVec A
-  have normApos : 0 < normA := by
-    contrapose! hA
-    have hA' : 0 ≤ normA := by apply norm_nonneg
-    have hA'' : normA = 0 := by linarith [hA, hA']
-    rw [norm_eq_zero] at hA''; simp at hA''; exact hA''
-  use (ε / normA ^ 2)
-  constructor
-  · apply div_pos εpos; rw [sq_pos_iff]; linarith [normApos]
-  intro y ydist;
-  rw [inner_smul_left, real_inner_eq_dot]
-  simp only [starRingEnd_apply, star_trivial]
-  rw [← dot_mul_eq_transpose_mul_dot _ (y - x), Matrix.mulVec_sub, dotProduct_sub]
-  have eq1 : (A *ᵥ y) ⬝ᵥ (A *ᵥ y) = A *ᵥ y ⬝ᵥ A *ᵥ y := rfl
-  rw [eq1]
-  ring_nf
-  have aux2 (u v : Fin m → ℝ) : u ⬝ᵥ u + (v ⬝ᵥ v - v ⬝ᵥ u * 2) = (u - v) ⬝ᵥ (u - v) := by
-    rw [dotProduct_sub, sub_dotProduct, sub_dotProduct, ← sub_add, sub_sub, dotProduct_comm u v]
-    rw [← mul_two, add_comm_sub]
-  rw [aux2, ← norm2eq_dot]; simp; rw [← Matrix.mulVec_sub]
+  have hN0 : 0 ≤ normA := norm_nonneg _
+  have norm_mul (v : EuclideanSpace ℝ (Fin n)) :
+      ‖WithLp.toLp 2 (A *ᵥ v.ofLp)‖₂ ≤ normA * ‖v‖ :=
+    ((Matrix.toEuclideanLin ≪≫ₗ LinearMap.toContinuousLinearMap) A).le_opNorm v
+  refine ⟨ε / (normA ^ 2 + 1), by positivity, fun y ydist => ?_⟩
+  have key : (A *ᵥ y.ofLp) ⬝ᵥ (A *ᵥ y.ofLp) - (A *ᵥ x.ofLp) ⬝ᵥ (A *ᵥ x.ofLp)
+      - inner ℝ (WithLp.toLp 2 ((2 : ℝ) • Aᵀ *ᵥ A *ᵥ x.ofLp)) (y - x)
+      = ‖WithLp.toLp 2 (A *ᵥ (y - x).ofLp)‖₂ ^ 2 := by
+    rw [real_inner_eq_dot, norm2eq_dot]
+    simp only [WithLp.ofLp_sub, WithLp.ofLp_toLp, transpose_mulVec_dot, Matrix.mulVec_sub,
+      sub_dotProduct, dotProduct_sub, smul_dotProduct, smul_eq_mul,
+      dotProduct_comm (A *ᵥ y.ofLp) (A *ᵥ x.ofLp)]
+    ring
+  rw [key, Real.norm_of_nonneg (by positivity), norm_sub_rev x y]
+  rw [norm_sub_rev] at ydist
   calc
-    ‖(A *ᵥ (y - x))‖₂ ^ 2 ≤ (normA * ‖x - y‖) ^ 2 := by
-      rw [norm_sub_rev]
-      apply sq_le_sq' _ (norm_mul (y - x))
-      · calc
-          -(normA * ‖y - x‖) ≤ 0 := by
-            simp
-            apply mul_nonneg
-            · linarith [normApos]
-            · apply norm_nonneg
-          _ ≤ ‖A *ᵥ (y - x)‖₂ := by
-            apply norm_nonneg
-    _ ≤ ε * ‖x - y‖ := by
-      rw [pow_two, ← mul_assoc]; apply mul_le_mul_of_nonneg_right
-      · rw [mul_rotate, mul_assoc, ← pow_two]
-        calc
-          ‖x - y‖ * normA ^ 2 ≤ ε / normA ^ 2 * normA ^ 2 :=
-            mul_le_mul_of_nonneg_right ydist (sq_nonneg normA)
-          _ = ε := by
-            field_simp
-      · apply norm_nonneg
+    ‖WithLp.toLp 2 (A *ᵥ (y - x).ofLp)‖₂ ^ 2 ≤ (normA * ‖y - x‖) ^ 2 :=
+      pow_le_pow_left₀ (norm_nonneg _) (norm_mul (y - x)) 2
+    _ = normA ^ 2 * ‖y - x‖ * ‖y - x‖ := by ring
+    _ ≤ normA ^ 2 * (ε / (normA ^ 2 + 1)) * ‖y - x‖ := by gcongr
+    _ ≤ ε * ‖y - x‖ := by
+      apply mul_le_mul_of_nonneg_right _ (norm_nonneg _)
+      rw [mul_div_assoc', div_le_iff₀ (by positivity)]
+      nlinarith [sq_nonneg normA]
 
 /- gradient of a linear map in ℝⁿ -/
 
 private lemma linear_gradient : ∀ x : (EuclideanSpace ℝ (Fin n)),
     HasGradientAt (fun x : (EuclideanSpace ℝ (Fin n)) => (b ⬝ᵥ (A *ᵥ x)))
-    (Aᵀ *ᵥ b) x := by
+    (WithLp.toLp 2 (Aᵀ *ᵥ b)) x := by
   intro x
   rw [HasGradient_iff_Convergence_Point]
   intro ε εpos
-  use ε; use εpos
-  intro y _
-  have eq1 : b ⬝ᵥ (A *ᵥ y) - b ⬝ᵥ (A *ᵥ x) = (Aᵀ *ᵥ b) ⬝ᵥ (y - x) := by
-    rw [dot_mul_eq_transpose_mul_dot, dot_mul_eq_transpose_mul_dot, ← dotProduct_sub]
-  rw [eq1]
-  simp only [inner_sub_right]
-  rw [real_inner_eq_dot, real_inner_eq_dot]
-  rw [← dotProduct_sub, sub_self, norm_zero]
-  apply mul_nonneg
-  · linarith
-  · apply norm_nonneg
+  refine ⟨ε, εpos, fun y _ => ?_⟩
+  have eq1 : b ⬝ᵥ (A *ᵥ y.ofLp) - b ⬝ᵥ (A *ᵥ x.ofLp)
+      - inner ℝ (WithLp.toLp 2 (Aᵀ *ᵥ b)) (y - x) = 0 := by
+    rw [real_inner_eq_dot]
+    simp only [WithLp.ofLp_sub, WithLp.ofLp_toLp, transpose_mulVec_dot, Matrix.mulVec_sub,
+      dotProduct_sub]
+    ring
+  rw [eq1, norm_zero]
+  positivity
 
 /- gradient of the square of an affine map in ℝⁿ -/
 
 theorem affine_sq_gradient :  ∀ x : (EuclideanSpace ℝ (Fin n)),
-    HasGradientAt (fun x : (EuclideanSpace ℝ (Fin n)) => ((1 / 2) * ‖A *ᵥ x - b‖₂ ^ 2))
-    (Aᵀ *ᵥ (A *ᵥ x - b)) x := by
+    HasGradientAt (fun x : (EuclideanSpace ℝ (Fin n)) =>
+      ((1 / 2) * ‖WithLp.toLp 2 (A *ᵥ x - b)‖₂ ^ 2))
+    (WithLp.toLp 2 (Aᵀ *ᵥ (A *ᵥ x - b))) x := by
   intro x
-  let f := fun x : (EuclideanSpace ℝ (Fin n)) => (1 / 2) * (A *ᵥ x) ⬝ᵥ (A *ᵥ x)
-  let f' := fun x : (EuclideanSpace ℝ (Fin n)) => Aᵀ *ᵥ A *ᵥ x
-  have fgradient : HasGradientAt f (f' x) x := by
-    let g := fun x : (EuclideanSpace ℝ (Fin n)) => (1 / (2 : ℝ)) • (2 : ℝ) • Aᵀ *ᵥ A *ᵥ x
-    have f'eqg (x : (EuclideanSpace ℝ (Fin n))): f' x = g x := by
-      change Aᵀ *ᵥ A *ᵥ x = (1 / (2 : ℝ)) • (2 : ℝ) • Aᵀ *ᵥ A *ᵥ x; simp
-    rw [f'eqg]
-    apply HasGradientAt.const_mul' (1 / 2) (quadratic_gradient x)
-  let h := fun x : (EuclideanSpace ℝ (Fin n)) => (b ⬝ᵥ (A *ᵥ x))
-  let h' := fun _ : (EuclideanSpace ℝ (Fin n)) => (Aᵀ *ᵥ b)
-  have hgradient : HasGradientAt h (h' x) x := by apply linear_gradient
-  let φ := fun x : (EuclideanSpace ℝ (Fin n)) => ((1 / 2) * ‖A *ᵥ x - b‖₂ ^ 2)
-  let φ' := fun x : (EuclideanSpace ℝ (Fin n)) => (Aᵀ *ᵥ (A *ᵥ x - b))
-  have φeq : φ = fun x : (EuclideanSpace ℝ (Fin n)) => f x - h x + (1 / 2) * b ⬝ᵥ b := by
-    ext z; simp [φ]; rw [norm2eq_dot]; simp [f, h]
-    rw [← sub_add, dotProduct_comm _ b, sub_sub, ← two_mul, mul_add, mul_sub, ← mul_assoc]
-    rw [inv_mul_cancel₀, one_mul]
-    simp
-  have φ'eq : φ' = fun x : (EuclideanSpace ℝ (Fin n)) => f' x - h' x := by
-    ext y z; simp [φ', f', h']
-    rw [Matrix.mulVec_sub Aᵀ]; simp
-  change HasGradientAt φ (φ' x) x
-  rw [φeq, φ'eq]
-  apply HasGradientAt.add_const
-  apply HasGradientAt.sub fgradient hgradient
+  have fgradient := HasGradientAt.const_mul' (1 / 2) (quadratic_gradient (A := A) x)
+  have hgradient := linear_gradient (b := b) (A := A) x
+  have h3 := (fgradient.sub hgradient).add_const ((1 / 2) * b ⬝ᵥ b)
+  convert h3 using 1
+  · ext z
+    rw [norm2eq_dot]
+    simp only [WithLp.ofLp_toLp, sub_dotProduct, dotProduct_sub,
+      dotProduct_comm (A *ᵥ z.ofLp) b]
+    ring
+  · ext i
+    simp [Matrix.mulVec_sub]
 
 /- the square of an affine map is convex on ℝⁿ-/
 
 lemma affine_sq_convex :
-    ConvexOn ℝ univ (fun x : (EuclideanSpace ℝ (Fin n)) => ((1 / 2) * ‖A *ᵥ x - b‖₂ ^ 2)) := by
+    ConvexOn ℝ univ (fun x : (EuclideanSpace ℝ (Fin n)) =>
+      ((1 / 2) * ‖WithLp.toLp 2 (A *ᵥ x - b)‖₂ ^ 2)) := by
   apply monotone_gradient_convex'
   · apply convex_univ
   · exact (fun x _ => affine_sq_gradient x)
   · intro x _ y _
-    rw [Matrix.mulVec_sub, Matrix.mulVec_sub, ← sub_add, sub_add_eq_add_sub, sub_add_cancel,
-      ← Matrix.mulVec_sub, real_inner_eq_dot]
-    rw [← dot_mul_eq_transpose_mul_dot,← Matrix.mulVec_sub, ← norm2eq_dot]
+    have key : inner ℝ (WithLp.toLp 2 (Aᵀ *ᵥ (A *ᵥ x.ofLp - b))
+        - WithLp.toLp 2 (Aᵀ *ᵥ (A *ᵥ y.ofLp - b))) (x - y)
+        = ‖WithLp.toLp 2 (A *ᵥ (x - y).ofLp)‖₂ ^ 2 := by
+      rw [real_inner_eq_dot, norm2eq_dot]
+      simp only [WithLp.ofLp_sub, WithLp.ofLp_toLp, transpose_mulVec_dot, Matrix.mulVec_sub,
+        sub_dotProduct, dotProduct_sub]
+      ring
+    rw [ge_iff_le, key]
     apply sq_nonneg
 
 /- ‖ ‖₁ is convex on ℝⁿ -/
@@ -341,8 +311,8 @@ structure LASSO (A : Matrix (Fin m) (Fin n) ℝ) (b : (Fin m) → ℝ) (μ : ℝ
   (f h : (EuclideanSpace ℝ (Fin n)) → ℝ)
   (f' : (EuclideanSpace ℝ (Fin n)) → (EuclideanSpace ℝ (Fin n)))
   (L : ℝ≥0) (t : ℝ) (xm : (EuclideanSpace ℝ (Fin n))) (x y : ℕ → (EuclideanSpace ℝ (Fin n)))
-  (feq : f = fun x : (EuclideanSpace ℝ (Fin n)) => (1 / 2) * ‖A *ᵥ x - b‖₂ ^ 2)
-  (f'eq : f' = fun x : (EuclideanSpace ℝ (Fin n)) => (Aᵀ *ᵥ (A *ᵥ x - b)))
+  (feq : f = fun x : (EuclideanSpace ℝ (Fin n)) => (1 / 2) * ‖WithLp.toLp 2 (A *ᵥ x - b)‖₂ ^ 2)
+  (f'eq : f' = fun x : (EuclideanSpace ℝ (Fin n)) => WithLp.toLp 2 (Aᵀ *ᵥ (A *ᵥ x - b)))
   (heq : h = fun y => μ • ‖y‖₁) (teq : t = 1 / L)
   (Leq : L = ‖(Matrix.toEuclideanLin ≪≫ₗ LinearMap.toContinuousLinearMap) (Aᵀ * A)‖₊)
   (minphi : IsMinOn (f + h) Set.univ xm)
@@ -370,10 +340,9 @@ instance {A : Matrix (Fin m) (Fin n) ℝ} {b : (Fin m) → ℝ} {μ : ℝ} {μpo
   h₂ : LipschitzWith p.L p.f' := by
     rw [lipschitzWith_iff_norm_sub_le]; intro x y
     rw [p.f'eq]; simp
-    rw [← Matrix.mulVec_sub, ← sub_add, sub_add_eq_add_sub, sub_add_cancel]
-    rw [← Matrix.mulVec_sub]
-    rw [p.Leq]; simp
-    apply Matrix.l2_opNorm_mulVec (Aᵀ * A)
+    rw [← WithLp.toLp_sub, ← Matrix.mulVec_sub, sub_sub_sub_cancel_right, ← Matrix.mulVec_sub,
+      ← WithLp.ofLp_sub, Matrix.mulVec_mulVec, p.Leq]
+    exact ((Matrix.toEuclideanLin ≪≫ₗ LinearMap.toContinuousLinearMap) (Aᵀ * A)).le_opNorm (x - y)
   h₃ : ContinuousOn p.h univ := by
     rw [ContinuousOn]
     intro x _
@@ -429,13 +398,13 @@ instance {A : Matrix (Fin m) (Fin n) ℝ} {b : (Fin m) → ℝ} {μ : ℝ} {μpo
   tpos : 0 < p.t := by
     rw [p.teq]; simp
     rw [p.Leq]; simp
-    rw [Transpose_mul_self_eq_zero]
+    rw [← Matrix.toLpLin_mul, LinearEquiv.map_eq_zero_iff, Transpose_mul_self_eq_zero]
     exact Ane0
   step : p.t ≤ 1 / p.L := by rw [p.teq]
   ori : p.x 0 = x₀ := p.ori
   hL : p.L > (0 : ℝ) := by
     rw [p.Leq]; simp
-    rw [Transpose_mul_self_eq_zero]
+    rw [← Matrix.toLpLin_mul, LinearEquiv.map_eq_zero_iff, Transpose_mul_self_eq_zero]
     exact Ane0
   update : ∀ (k : ℕ), prox_prop (p.t • p.h) (p.x k - p.t • p.f' (p.x k)) (p.x (k + 1)) := by
     intro k
@@ -443,7 +412,7 @@ instance {A : Matrix (Fin m) (Fin n) ℝ} {b : (Fin m) → ℝ} {μ : ℝ} {μpo
     · rw [p.heq]
     · rw [p.teq]; simp
       rw [p.Leq]; simp
-      rw [Transpose_mul_self_eq_zero]
+      rw [← Matrix.toLpLin_mul, LinearEquiv.map_eq_zero_iff, Transpose_mul_self_eq_zero]
       exact Ane0
     · linarith
     · intro i; rw [p.update2 k, p.update1 k]

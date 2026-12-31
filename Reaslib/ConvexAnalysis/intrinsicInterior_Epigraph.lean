@@ -3,8 +3,7 @@ Copyright (c) 2025  Yifan Bai, Yunxi Duan, Zichen Wang, Chenyi Li. All rights re
 Released under Apache 2.0 license as described in the file LICENSE.
 Author: Yifan Bai, Yunxi Duan, Zichen Wang, Chenyi Li
 -/
-import Mathlib.Order.Interval.Set.Defs
-import Mathlib.Data.EReal.Basic
+import Mathlib
 import Reaslib.ConvexAnalysis.IntrinsicInterior
 import Reaslib.ConvexAnalysis.Epigraph
 
@@ -92,7 +91,7 @@ lemma intrinsicInterior_of_ge_eq_le {z1 : ℝ} (f : E → EReal) (y : E) :
           {x:ℝ | 2 * x > z1 + fy} := by
           ext x; simp [← coe_add, ← coe_mul, EReal.coe_lt_coe_iff]
         rw [this]
-        refine isOpen_lt continuous_const <| continuous_mul_left 2
+        refine isOpen_lt continuous_const <| continuous_const_mul 2
       · simp
         by_cases hfy2 : f y = ⊥
         · simp [hfy2]

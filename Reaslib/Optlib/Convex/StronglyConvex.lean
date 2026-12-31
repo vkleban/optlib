@@ -3,8 +3,7 @@ Copyright (c) 2023 Chenyi Li. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Chenyi Li, Ziyu Wang
 -/
-import Mathlib.Analysis.InnerProductSpace.PiL2
-import Mathlib.Analysis.Convex.Strong
+import Mathlib
 import Reaslib.Optlib.Function.Lsmooth
 
 /-!
@@ -45,7 +44,6 @@ theorem stronglyConvexOn_def (hs : Convex ℝ s)
   specialize hfun hx hy ha hb hab
   dsimp
   have : m / 2 * a * b * ‖x - y‖ ^ 2 = a * b * (m / 2 * ‖x - y‖ ^ 2) := by ring_nf
-  simp at this;
   rw [← this]; exact hfun
 
 theorem Strongly_Convex_Unique_Minima (hsc : StrongConvexOn s m f) {mp : m > 0}

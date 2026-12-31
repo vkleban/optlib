@@ -1,4 +1,4 @@
-import Mathlib.Topology.Defs.Basic
+import Mathlib
 import Reaslib.Basic.EReal
 import Reaslib.Basic.ProperFunction
 import Reaslib.ConvexAnalysis.ClosedFunction_Closure
@@ -7,9 +7,9 @@ open Set
 variable {E : Type*}
 
 def M_affine [NormedAddCommGroup E] [NormedSpace ℝ E] (α : ℝ) :
-   AffineSubspace ℝ (WithLp 2 (E × ℝ)) where
+   AffineSubspace ℝ (E × ℝ) where
   carrier := Set.prod univ {α}
-  smul_vsub_vadd_mem := by
+  smul_vsub_vadd_mem' := by
     refine fun c {p₁ p₂ p₃} a a_1 a_2 ↦ ?_
     simp at *
     rcases a  with ⟨_, h₁⟩

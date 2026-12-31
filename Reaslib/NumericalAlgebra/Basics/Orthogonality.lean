@@ -1,11 +1,10 @@
-import Mathlib.Analysis.Matrix
-import Mathlib.Data.Matrix.ColumnRowPartitioned
+import Mathlib
 
 
 namespace Matrix
 
 open scoped BigOperators
-open Matrix Module
+open Matrix _root_.Module
 
 local notation "⟪" x ", " y "⟫_" 𝕜 => inner 𝕜 x y
 
@@ -111,7 +110,7 @@ lemma rowVec_orthonormal_iff_mul_conjTranspose_eq_one {ι ι'}
       exact h₂ (Ne.symm ij)
   · intro hA
     refine ⟨fun i => ?_, fun i j hij => ?_⟩
-    · simp [norm_eq_sqrt_re_inner (𝕜:=𝕜), hA]
+    · rw [norm_eq_sqrt_re_inner (𝕜:=𝕜), hA]; simp
     · simp [hA, hij.symm]
 
 omit [Fintype n] [DecidableEq m] in
@@ -130,7 +129,7 @@ lemma colVec_orthonormal_iff_conjTranspose_mul_eq_one
     · simp [hij, h₂ hij]
   · intro hA
     refine ⟨fun i => ?_ , fun i j hij => ?_⟩
-    · simp [norm_eq_sqrt_re_inner (𝕜:=𝕜), hA]
+    · rw [norm_eq_sqrt_re_inner (𝕜:=𝕜), hA]; simp
     · simp [hA, hij] -- branch `i ≠ j`
 
 /-- If `A * Aᴴ = 1`, then `A` is row-independent -/
@@ -199,9 +198,9 @@ lemma EuclideanSpace.Submodule.rowOrthonormalMatrix
     exact finrank_eq_card_basis b.toBasis
   let b' := b.reindex e -- `b'` is the index we need
   let A' (i : m) : EuclideanSpace 𝕜 n := (b' i).val -- `A'` is the family of vectors we need
-  let A : Matrix m n 𝕜 := A' -- `A` is the matrix of `A'` (as its row vectors)
+  let A : Matrix m n 𝕜 := fun i => (A' i).ofLp -- `A` is the matrix of `A'` (as its row vectors)
   use A -- now the goal is `Orthonormal 𝕜 A.rowVec ∧ V = A.rowSubmodule`
-  have ONA : Orthonormal 𝕜 A' := b'.orthonormal
+  have ONA : Orthonormal 𝕜 A.rowVec := b'.orthonormal
   refine ⟨ONA, ?_⟩
   symm -- now the goal is `A.rowSubmodule = V`
   apply Submodule.eq_of_le_of_finrank_eq
@@ -252,10 +251,7 @@ lemma Submatrix.mem_unitaryGroup_of_mem_of_equiv
 
   suffices (A.submatrix ⇑e₁ ⇑e₂ * (A.submatrix ⇑e₁ ⇑e₂)ᴴ).submatrix e₁.symm e₁.symm = 1 from by
     have := congrArg (fun x => x.submatrix e₁ e₁) this
-    simp at this
-    rw [submatrix_mul (e₂ := e₂)] at this
-    · exact this
-    · exact Equiv.bijective e₂
+    simpa using this
 
   simp
   exact h
@@ -270,7 +266,7 @@ lemma Submatrix.mem_unitaryGroup_iff_of_equiv (e₁ e₂ : m ≃ n) (A : Matrix 
   mpr := mem_unitaryGroup_of_mem_of_equiv e₁ e₂ A
   mp := by
     have := mem_unitaryGroup_of_mem_of_equiv e₁.symm e₂.symm (A.submatrix e₁ e₂)
-    simp at this
+    simp only [submatrix_submatrix, Equiv.self_comp_symm, submatrix_id_id] at this
     exact this
 
 open Function in
@@ -478,7 +474,7 @@ by
   rw [norm_sq_eq_re_inner (𝕜:=𝕜)]
   congr
   simp [inner_smul_left, Orthonormal.inner_right_fintype, hv]
-  ring
+  exact RCLike.conj_mul _
 
 
 
@@ -534,7 +530,7 @@ lemma Orthonormal.exists_orthonormalBasis_span_range [Fintype ι] {v : ι → V}
     · simp [Submodule.eq_top_iff']
       intro u h
       simp [Submodule.mem_span_range_iff_exists_fun] at h
-      simp [Submodule.mem_span_range_iff_exists_fun, Subtype.eq_iff, h]
+      simp [Submodule.mem_span_range_iff_exists_fun, Subtype.ext_iff, h]
 
   use b
 

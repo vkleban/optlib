@@ -1,6 +1,4 @@
-import Mathlib.Order.LiminfLimsup
-import Mathlib.Topology.Defs.Filter
-import Mathlib.Data.EReal.Basic
+import Mathlib
 import Reaslib.Optlib.Differential.Calculation
 import Reaslib.Optlib.Function.Proximal
 
@@ -205,7 +203,8 @@ theorem subdifferential_closed (f : E → ℝ) (x : E) : IsClosed (subdifferenti
     rw [Metric.isOpen_iff] at uopen
     specialize uopen x xinu
     rcases uopen with ⟨ε, εpos, εin⟩
-    rcases Real.exists_floor (1/ε) with ⟨ε',hε',hε''⟩
+    rcases (⟨⌊1/ε⌋, Int.floor_le _, fun z hz => Int.le_floor.mpr hz⟩ :
+        ∃ ub : ℤ, (ub : ℝ) ≤ 1/ε ∧ ∀ z : ℤ, (z : ℝ) ≤ 1/ε → z ≤ ub) with ⟨ε',hε',hε''⟩
     have hN: ∃ (N: ℕ), N ≤ (1/ε) ∧ (1/ε) ≤ (N+1):=by
       have hN': ∃ (N: ℕ), N = ε':=by
         refine CanLift.prf ε' ?_
@@ -238,26 +237,19 @@ theorem subdifferential_closed (f : E → ℝ) (x : E) : IsClosed (subdifferenti
     rw [Metric.ball,mem_setOf, dist_eq_norm]
     apply lt_of_lt_of_le
     · apply (hNn' n).right.left
-    simp; apply le_trans
-    · apply le_of_lt
-      apply div_two_lt_of_pos
-      apply inv_pos.mpr
-      linarith
-    apply (inv_le_comm₀ _ _).mp
-    · simp at Nge
-      apply le_trans
-      · apply Nge
-      simp; assumption
-    · simp at εpos
-      assumption
-    linarith
+    have hn : (N : ℝ) ≤ n := by exact_mod_cast nge
+    have h1 : 1 ≤ ε * ((N : ℝ) + 1) := (div_le_iff₀' εpos).mp Nge
+    rw [div_le_iff₀ (by positivity)]
+    push_cast
+    nlinarith [mul_nonneg εpos.le (sub_nonneg.mpr hn)]
   constructor
   · rw [tendsto_atTop_nhds]
     intro u fxinu uopen
     rw [Metric.isOpen_iff] at uopen
     specialize uopen (f x) fxinu
     rcases uopen with ⟨ε, εpos, εin⟩
-    rcases Real.exists_floor (1/ε) with ⟨ε',hε',hε''⟩
+    rcases (⟨⌊1/ε⌋, Int.floor_le _, fun z hz => Int.le_floor.mpr hz⟩ :
+        ∃ ub : ℤ, (ub : ℝ) ≤ 1/ε ∧ ∀ z : ℤ, (z : ℝ) ≤ 1/ε → z ≤ ub) with ⟨ε',hε',hε''⟩
     have hN: ∃ (N: ℕ), N ≤ (1/ε) ∧ (1/ε) ≤ (N+1):=by
       have hN': ∃ (N: ℕ), N = ε':=by
         refine CanLift.prf ε' ?_
@@ -295,20 +287,11 @@ theorem subdifferential_closed (f : E → ℝ) (x : E) : IsClosed (subdifferenti
     rw [Metric.ball,mem_setOf, dist_eq_norm]
     apply lt_of_lt_of_le
     · apply (hNn' n).right.right
-    simp
-    apply le_trans
-    · apply le_of_lt
-      apply div_two_lt_of_pos
-      apply inv_pos.mpr
-      linarith
-    apply (inv_le_comm₀ _ _).mp
-    · simp at Nge
-      apply le_trans
-      · apply Nge
-      simp; assumption
-    · simp at εpos
-      assumption
-    linarith
+    have hn : (N : ℝ) ≤ n := by exact_mod_cast nge
+    have h1 : 1 ≤ ε * ((N : ℝ) + 1) := (div_le_iff₀' εpos).mp Nge
+    rw [div_le_iff₀ (by positivity)]
+    push_cast
+    nlinarith [mul_nonneg εpos.le (sub_nonneg.mpr hn)]
   · use fun n ↦ (vnk (n+1)) ((Nn (n)))
     intro n
     constructor
@@ -319,7 +302,8 @@ theorem subdifferential_closed (f : E → ℝ) (x : E) : IsClosed (subdifferenti
     rw [Metric.isOpen_iff] at uopen
     specialize uopen (v) vinu
     rcases uopen with ⟨ε, εpos, εin⟩
-    rcases Real.exists_floor (1/ε) with ⟨ε',hε',hε''⟩
+    rcases (⟨⌊1/ε⌋, Int.floor_le _, fun z hz => Int.le_floor.mpr hz⟩ :
+        ∃ ub : ℤ, (ub : ℝ) ≤ 1/ε ∧ ∀ z : ℤ, (z : ℝ) ≤ 1/ε → z ≤ ub) with ⟨ε',hε',hε''⟩
     have hN: ∃ (N: ℕ), N ≤ (1/ε) ∧ (1/ε) ≤ (N+1):=by
       have hN': ∃ (N: ℕ), N = ε':=by
         refine CanLift.prf ε' ?_
@@ -414,7 +398,9 @@ theorem f_subdiff_closed (f : E → ℝ) (x : E) : IsClosed (f_subdifferential f
   rw [mem_compl_iff, has_f_subdiff_iff] at hv';
   push_neg at hv'
   rcases hv' with ⟨ε, εpos, hε⟩
-  rw [Filter.Eventually, mem_nhds_iff] at hε
+  replace hε : ¬ ∀ᶠ (y : E) in 𝓝 x, f y - f x - inner (ℝ) v (y - x) ≥ -ε * ‖y - x‖ :=
+    fun h => hε (h.mono fun y hy => not_lt.mpr hy)
+  rw [Filter.eventually_iff, mem_nhds_iff] at hε
   push_neg at hε
   have hh : f_subdifferential f x =
       {u | ∀ ε > 0, ∀ᶠ (y : E) in 𝓝 x, f y - f x - (inner (ℝ) u (y - x)) ≥ -ε * ‖y - x‖} := by
@@ -471,10 +457,11 @@ theorem convex_f_f_subdiff_eq_subgradient (f : E → ℝ) (x : E)
     (hconv : ConvexOn ℝ univ f) : f_subdifferential f x = SubderivAt f x := by
   rw [SubderivAt]
   ext g
-  rw [mem_setOf, HasSubgradientAt]
+  show g ∈ f_subdifferential f x ↔ HasSubgradientAt f g x
   constructor
   · intro hg
     by_contra h'
+    replace h' : ¬ ∀ y, f y ≥ f x + inner (ℝ) g (y - x) := h'
     push_neg at h'
     rcases h' with ⟨y', hy'⟩
     rw [has_f_subdiff_iff] at hg
@@ -632,6 +619,7 @@ theorem convex_f_f_subdiff_eq_subgradient (f : E → ℝ) (x : E)
     simp
     linarith
   · intro h
+    show g ∈ f_subdifferential f x
     rw [has_f_subdiff_iff]
     intro ε εpos
     filter_upwards
@@ -726,7 +714,7 @@ theorem convex_f_f_subdiff_eq_subdiff (f : E → ℝ) (x : E)
   · intro h
     rw [convex_f_f_subdiff_eq_subgradient f x hconv]
     rcases h with ⟨u, utendsx, futendsfx,vn, hvn⟩
-    rw [SubderivAt, mem_setOf, HasSubgradientAt]
+    rw [SubderivAt]; show HasSubgradientAt f v x
     intro y
     have hvnin: ∀ (n : ℕ), f y ≥ f (u n) + inner (ℝ) (vn n) (y - (u n)):=by
       intro n
@@ -1081,16 +1069,7 @@ theorem rela_proximal_operator_partial (f : E → ℝ) (x : E) (u : E) :
   have _ncovex: ConvexOn ℝ Set.univ (fun u ↦  ‖u - x‖ ^ 2 / 2):=by
     apply convex_of_norm_sq x; exact convex_univ
   have ncon: Continuous (fun u ↦  ‖u - x‖ ^ 2 / 2):=by
-    have funtrans:(fun u ↦  ‖u - x‖ ^ 2 / 2) = (fun u ↦  (1/2)*‖u - x‖ ^ 2):=by
-      simp
-      ext y; rw [mul_comm, div_eq_mul_inv]
-    rw [funtrans]
-    apply Continuous.mul
-    simp
-    exact continuous_const
-    apply Continuous.pow
-    apply Continuous.norm
-    exact continuous_sub_right x
+    exact ((continuous_id.sub continuous_const).norm.pow 2).div_const 2
   have gradcon: Continuous fun u ↦ u-x:=by exact continuous_sub_right x
   obtain h' := (subdiff_add f (fun u ↦ ‖u - x‖ ^ 2 / 2) (fun x₁ ↦ x₁ - x)
     u ngradient ncon gradcon 0).mp h

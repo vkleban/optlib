@@ -3,9 +3,7 @@ Copyright (c) 2024 Zichen Wang. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Zichen Wang
 -/
-import Mathlib.Analysis.Normed.Lp.PiLp
-import Mathlib.Topology.Algebra.Module.FiniteDimension
-import Mathlib.Analysis.InnerProductSpace.Basic
+import Mathlib
 /-!
 # l₁ Space and Continuous Linear Maps between l₁ Space and Finite Dimensional Space
 
@@ -53,7 +51,7 @@ open scoped Pointwise
 
 /-- A noncomputable function mapping basis vectors to the `l₁` space. -/
 noncomputable def f : Fin (Module.finrank ℝ α) → PiLp 1 (fun _ : Fin (Module.finrank ℝ α) => ℝ) :=
-  fun i j => if i = j then ‖(Module.finBasis ℝ α) i‖ else 0
+  fun i => WithLp.toLp 1 (fun j => if i = j then ‖(Module.finBasis ℝ α) i‖ else 0)
 
 noncomputable def σ := Basis.constrL (Module.finBasis ℝ α) f
 
@@ -89,19 +87,12 @@ theorem sigma_norm_apply : ∀ x, ∀ j, ∑ i,
 
 theorem sigma_decompose_apply : ∀ x , ∀ j , (σ x) j =
     ∑ i , (((Module.finBasis ℝ α).repr x) i) • σ ((Module.finBasis ℝ α) i) j:= by
-  intro x
-  rw[← PiLp.ext_iff]
-  calc
-    _ = σ (∑ i , (((Module.finBasis ℝ α).repr x) i) • (Module.finBasis ℝ α) i):= by
-      congr;exact Eq.symm (Module.Basis.sum_repr (Module.finBasis ℝ α) x)
-    _ = ∑ i , σ ((((Module.finBasis ℝ α).repr x) i) • (Module.finBasis ℝ α) i):= by
-      simp only [map_sum, map_smul]
-    _ = _ := by
-      ext j;
-      repeat rw[Finset.sum_apply]
-      congr
-      ext x
-      simp only [map_smul, PiLp.smul_apply, smul_eq_mul]
+  intro x j
+  have h := congrArg (σ (α := α)) (Module.Basis.sum_repr (Module.finBasis ℝ α) x).symm
+  rw [map_sum] at h
+  simp only [map_smul] at h
+  rw [h]
+  simp only [WithLp.ofLp_sum, WithLp.ofLp_smul, Finset.sum_apply, Pi.smul_apply]
 
 /--
 For any element x in the vector space α, the norm of the image of x
@@ -193,7 +184,7 @@ theorem l1Ball_sub_convexHull {x : α} {r : ℝ} (hr : r > 0) (hn : Module.finra
     rw[← this]
     rw[Fin.sum_univ_castSucc,Fin.sum_univ_castSucc]
     simp only [Fin.coe_castSucc, Fin.is_lt, ↓reduceDIte, Fin.eta, Fin.val_last, lt_self_iff_false,
-      add_lt_iff_neg_left, not_lt_zero']
+      add_lt_iff_neg_left, not_lt_zero]
     have : ∑ x : Fin n, w₁ x = sum := rfl
     rw[this]
     linarith
@@ -234,12 +225,7 @@ theorem l1Ball_sub_convexHull {x : α} {r : ℝ} (hr : r > 0) (hn : Module.finra
           simp only [Module.Basis.equivFun_apply]
         have h_sub : (b).repr (x₀ - x) use_i < 0 := by rw [← repr_eq]; exact ha
         have sign_eq : (SignType.sign ((b).equivFun (x₀ - x) use_i) : ℝ) = -1 := by
-          simp only [SignType.sign, OrderHom.coe_mk, repr_eq, map_sub]
-          simp only [map_sub] at h_sub
-          -- The nested if simplifies because h_sub < 0
-          split_ifs with h_pos
-          · linarith
-          · norm_num
+          rw [sign_neg ha]; simp
         rw [sign_eq]
         simp only [neg_mul, one_mul, neg_smul]
         rfl
@@ -255,12 +241,7 @@ theorem l1Ball_sub_convexHull {x : α} {r : ℝ} (hr : r > 0) (hn : Module.finra
           simp only [Module.Basis.equivFun_apply]
         have h_sub : 0 < (b).repr (x₀ - x) use_i := by rw [← repr_eq]; exact ha
         have sign_eq : (SignType.sign ((b).equivFun (x₀ - x) use_i) : ℝ) = 1 := by
-          simp only [SignType.sign, OrderHom.coe_mk, repr_eq, map_sub]
-          simp only [map_sub] at h_sub
-          -- The nested if simplifies because h_sub > 0
-          split_ifs with h_pos
-          · norm_num
-          · exfalso; exact h_pos h_sub
+          rw [sign_pos ha]; simp
         rw [sign_eq]
         simp only [one_mul]
         rfl
@@ -325,13 +306,12 @@ theorem sigma_is_injective : Function.Injective σ (α := α) := by
   have hz : z = ∑ i : Fin n , (bs.repr z i)• bs i := Eq.symm (Basis.sum_repr bs z)
   change σ z = 0 at h
   rw[hz] at h
-  simp at h
+  simp only [map_sum, map_smul] at h
   have hi : ∀ i , (∑ x : Fin n, (bs.repr z) x • σ (bs x)) i =
       (bs.repr z) i * ‖(Module.finBasis ℝ α) i‖:= by
     intro i
-    repeat rw[Finset.sum_apply];
-    simp only [PiLp.smul_apply]
-    rw[sigma_norm_apply]
+    simp only [WithLp.ofLp_sum, WithLp.ofLp_smul, Finset.sum_apply, Pi.smul_apply]
+    exact sigma_norm_apply z i
   suffices z = 0 by exact this
   rw[hz]
   apply Fintype.sum_eq_zero (fun a => (bs.repr z) a • bs a)

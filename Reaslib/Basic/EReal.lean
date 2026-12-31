@@ -2,15 +2,7 @@
 Copyright (c) 2025 Zichen Wang, Chenyi Li. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
-import Mathlib.Data.EReal.Basic
-import Mathlib.Topology.Instances.EReal.Lemmas
-import Mathlib.Analysis.Convex.Intrinsic
-import Mathlib.Order.LiminfLimsup
-import Mathlib.Topology.Algebra.Order.LiminfLimsup
-import Mathlib.Algebra.Order.Group.Pointwise.CompleteLattice
-import Mathlib.Topology.Semicontinuous
-import Mathlib.Analysis.InnerProductSpace.Basic
-import Mathlib.Analysis.InnerProductSpace.Calculus
+import Mathlib
 /-!
 # EReal Lemmas
 This file contains various lemmas related to the calculation via `EReal` numbers.
@@ -484,7 +476,7 @@ lemma EReal.sub_add_eq_sub_sub {a b c : EReal} (hb : b ≠ ⊥) (hc : c ≠ ⊥)
     · rw [h']; simp
     · lift c to ℝ using ⟨h', hc⟩
       by_cases h'': a = ⊤
-      · rw [h'']; simp; rfl
+      · rw [h'']; simp
       by_cases h''c: a = ⊥
       · rw [h''c]; simp
       lift a to ℝ using ⟨h'', h''c⟩
@@ -553,7 +545,7 @@ lemma add_le_add_left (γ : ℝ) : ∀ a b : EReal, γ + a ≤ γ + b ↔ a ≤ 
   · intro h
     have h' : - γ + γ + a ≤ - γ + γ + b := by
       rw [add_assoc, add_assoc]
-      exact _root_.add_le_add_left h (-↑γ)
+      exact _root_.add_le_add_right h (-↑γ)
     have hzero : -γ.toEReal + γ = 0 := by
       rw [← EReal.coe_neg, ← EReal.coe_add]
       simp only [neg_add_cancel, coe_zero]
@@ -561,7 +553,7 @@ lemma add_le_add_left (γ : ℝ) : ∀ a b : EReal, γ + a ≤ γ + b ↔ a ≤ 
     simp only [zero_add] at h'
     exact h'
   intro h
-  exact _root_.add_le_add_left h γ
+  exact _root_.add_le_add_right h γ
 
 /-
 Lemma. Adding a fixed real on the right preserves and reflects order on extended reals.
@@ -745,10 +737,9 @@ lemma sInf_neg (s : Set EReal) : sInf (-s) = -sSup s := by
   apply le_antisymm_iff.mpr
   constructor
   · have : ∀ a ∈ -s,  sInf (-s) ≤ a := by
-      exact CompleteSemilatticeInf.sInf_le (-s)
+      exact fun a ha => sInf_le ha
     have : ∀ a ∈ s, -sInf (-s) ≥ a := by
       intro a ah
-      simp at ah
       apply EReal.le_neg_of_le_neg
       have nah : -a ∈ -s := by simp; exact ah
       exact this (-a) nah

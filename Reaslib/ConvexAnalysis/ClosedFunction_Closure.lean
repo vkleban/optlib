@@ -3,11 +3,7 @@ Copyright (c) 2025  Yifan Bai, Yunxi Duan, Zichen Wang, Chenyi Li. All rights re
 Released under Apache 2.0 license as described in the file LICENSE.
 Author: Yifan Bai, Yunxi Duan, Zichen Wang, Chenyi Li
 -/
-import Mathlib.Analysis.Convex.Intrinsic
-import Mathlib.LinearAlgebra.Dual.Basis
-import Mathlib.LinearAlgebra.Dual.Lemmas
-import Mathlib.Analysis.NormedSpace.HahnBanach.Separation
-import Mathlib.Analysis.InnerProductSpace.Dual
+import Mathlib
 import Reaslib.ConvexAnalysis.IntrinsicInterior
 import Reaslib.ConvexAnalysis.Epigraph
 
@@ -373,7 +369,7 @@ theorem epi_is_closed_of_lowersemicontinuous
     refine exists_mem_subset_iff.mp ?_
     simp [Function.Epi] at h
     use {p | p.1 ∈ s ∧ f p.1 ≤ ↑p.2}, h
-    exact sep_subset (fun x ↦ s _) fun x ↦ _
+    exact fun p hp => hp.1
   have hxs : x ∈ s := by
    apply IsClosed.mem_of_frequently_of_tendsto hs _ h'.1
    apply Eventually.frequently <| tendsto_principal.mp <| tendsto_iff_comap.mpr Fsub
@@ -415,7 +411,7 @@ for every `x ∈ s` and every `y < f x`,
 there exists an open neighborhood `u` of `x` such that for all `z ∈ u ∩ s`, we have `y < f z`.
 Purpose: give a open set characterization of lower semicontinuity.
 -/
-theorem lowerSemicontinuousOn_iff :
+theorem lowerSemicontinuousOn_iff' :
     LowerSemicontinuousOn f s ↔
     ∀ x ∈ s, ∀ y, f x ∈ Ioi y → ∃ u, IsOpen u ∧ x ∈ u ∧ u ∩ s ⊆ f ⁻¹' Ioi y := by
   simp [LowerSemicontinuousOn, LowerSemicontinuousWithinAt]
@@ -436,7 +432,7 @@ theorem lowerSemicontinuousWithinAt_iff_lowerSemicontinuousAt_restrict {x} (h : 
   simp [LowerSemicontinuousWithinAt, LowerSemicontinuousAt]
   refine forall₂_congr ?h
   intro a ha
-  rw [eventually_nhds_subtype_iff s ⟨x, h⟩ (fun x' => a < f x')]
+  exact (eventually_nhds_subtype_iff s ⟨x, h⟩ (fun x' => a < f x')).symm
 
 /-!
 Theorem. `f` is lower semicontinuous on `s` if and only if the restriction of `f` to `s`
@@ -463,7 +459,8 @@ theorem lowerSemicontinuousOn_iff_isOpen_preimage :
     ∀ y, ∃ u, IsOpen u ∧ f ⁻¹' Ioi y ∩ s = u ∩ s := by
   have : ∀ t, IsOpen (s.restrict f ⁻¹' t) ↔ ∃ u , IsOpen u ∧ f ⁻¹' t ∩ s = u ∩ s := by
     intro t
-    rw [isOpen_induced_iff, Set.restrict_eq, Set.preimage_comp]
+    have hre : s.restrict f = f ∘ Subtype.val := rfl
+    rw [isOpen_induced_iff, hre, Set.preimage_comp]
     simp only [Subtype.preimage_coe_eq_preimage_coe_iff]
     constructor <;>
       · rintro ⟨u, ou, useq⟩
@@ -482,7 +479,8 @@ theorem lowerSemicontinuousOn_iff_isClosed_preimage :
     ∀ y, ∃ u, IsClosed u ∧ f ⁻¹' Iic y ∩ s = u ∩ s := by
   have : ∀ t, IsClosed (s.restrict f ⁻¹' t) ↔ ∃ u , IsClosed u ∧ f ⁻¹' t ∩ s = u ∩ s := by
     intro t
-    rw [isClosed_induced_iff, Set.restrict_eq, Set.preimage_comp]
+    have hre : s.restrict f = f ∘ Subtype.val := rfl
+    rw [isClosed_induced_iff, hre, Set.preimage_comp]
     simp only [Subtype.preimage_coe_eq_preimage_coe_iff]
     constructor <;>
       · rintro ⟨u, ou, useq⟩
@@ -665,10 +663,12 @@ theorem lowerSemicontinuousOn.congr_mono {α : Type*} {β : Type*} [TopologicalS
     (h' : EqOn g f s₁) (h₁ : s₁ ⊆ s) :
     LowerSemicontinuousOn g s₁ := by
   intro x hx
-  unfold LowerSemicontinuousWithinAt
+  unfold SemicontinuousWithinAt
+  beta_reduce
   -- A : LowerSemicontinuousWithinAt f s₁ x
   have A := (h x (h₁ hx)).mono h₁
-  unfold LowerSemicontinuousWithinAt at A
+  unfold SemicontinuousWithinAt at A
+  beta_reduce at A
   rw [← h' hx] at A
   intro y hy
   apply Filter.Eventually.congr (A y hy)
@@ -708,7 +708,7 @@ theorem lowerSemicontinuousOn_tfae :
     ∀ y, ∃ u, IsClosed u ∧ f ⁻¹' Iic y ∩ s = u ∩ s,
     ∀ x ∈ s, (f.LowerSemicontinuousHull s) x = f x].TFAE := by
   tfae_have 1 ↔ 2 := lowerSemicontinuousOn_iff_le_liminf
-  tfae_have 1 ↔ 3 := lowerSemicontinuousOn_iff
+  tfae_have 1 ↔ 3 := lowerSemicontinuousOn_iff'
   tfae_have 1 ↔ 4 := lowerSemicontinuousOn_iff_isOpen_preimage
   tfae_have 1 ↔ 5 := lowerSemicontinuousOn_iff_isClosed_preimage
   tfae_have 1 ↔ 6 := ⟨fun a x a_1 ↦ lowersemicontinuoushull_eq_self_of_proper a x a_1,
@@ -978,7 +978,7 @@ theorem cl_cup_top_cl_sub_cl_epi_diff_bot (s : Set E) (f : E → EReal) :
     · use (Prod.map id Real.toEReal) ∘ w
       constructor
       · intro n
-        simpa using hw.1 n
+        simpa [Function.Epi] using hw.1 n
       rw [← hx]
       change Tendsto (Prod.map id Real.toEReal ∘ w) atTop (𝓝 (Prod.map id Real.toEReal (a, b)))
       rw [← IsOpenEmbedding.tendsto_nhds_iff]
@@ -1273,6 +1273,6 @@ Purpose: a special case of f_mono_closure_mono on univ.
 -/
 theorem f_mono_closure_mono_univ {f₁ f₂ : E → EReal}
   (mono : f₁ ≤ f₂) : f₁.closure univ ≤ f₂.closure univ := by
-  intro x; apply f_mono_closure_mono (by simpa using mono) (by simp); simp
+  intro x; apply f_mono_closure_mono (by simpa using fun x => mono x) (by simp); simp
 
 end cl_mono

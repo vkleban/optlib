@@ -74,7 +74,7 @@ lemma A_nonempty : {y | ∃ n ≥ k, A.x n = y}.Nonempty:= by
   use A.x k ; use k
 
 lemma A_setisMono {b₁ b₂ : ℕ} (H : b₁ ≤ b₂) :
-{y | ∃ n ≥ b₂, A.x n = y}  ⊆ {y | ∃ n ≥ b₁, A.x n = y}:= by
+    {y | ∃ n ≥ b₂, A.x n = y}  ⊆ {y | ∃ n ≥ b₁, A.x n = y}:= by
   intro _ hx
   rcases hx with ⟨n,hn⟩
   use n ;exact ⟨by linarith,   hn.2⟩
@@ -352,7 +352,7 @@ def comp_real_liminf : real_liminf :=
       f lscf x' x x_converge)) (hfa)
 
 lemma comp_point_tendsto_eq (φ : ℕ → ℕ) (n : ℕ) :
-((comp_real_liminf f lscf x' x x_converge hfa).x ∘ φ) n = f ((x ∘ φ) n) :=rfl
+    ((comp_real_liminf f lscf x' x x_converge hfa).x ∘ φ) n = f ((x ∘ φ) n) :=rfl
 
 lemma comp_point_tendsto {b : ℝ} {φ : ℕ → ℕ} (h : ∀ᶠ a in 𝓝 x', f a > b) (hφ : StrictMono φ) :
 ∀ᶠ (a : ℕ) in atTop,((comp_real_liminf f lscf x' x x_converge hfa).x ∘ φ) a > b:=by
@@ -422,7 +422,7 @@ lemma tendsto_cosnt_real_liminf : Tendsto (fx x) atTop (𝓝 x) := by
   apply tendsto_const_nhds
 
 def const_real_liminf : real_liminf := tendsto_real_liminf
-x (fx x) (tendsto_cosnt_real_liminf x)
+  x (fx x) (tendsto_cosnt_real_liminf x)
 
 lemma liminf_const_eq : lim_inf (const_real_liminf x) = x := by
   apply liminf_eq

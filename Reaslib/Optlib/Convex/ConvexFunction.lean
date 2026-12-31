@@ -4,12 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Chenyi Li, Ziyu Wang, Penghao Yu, Zhipeng Cao, Shengyang Xu, Zaiwen Wen
 -/
 
-import Mathlib.Analysis.Convex.Function
-import Mathlib.Analysis.Calculus.MeanValue
-import Mathlib.Analysis.Calculus.LineDeriv.Basic
-import Mathlib.Analysis.Calculus.FDeriv.Symmetric
-import Mathlib.Topology.Order.OrderClosed
-import Mathlib.Topology.Order.NhdsSet
+import Mathlib
 import Reaslib.Optlib.Differential.Calculation
 import Reaslib.Optlib.Differential.Lemmas
 
@@ -239,7 +234,8 @@ theorem Convex_monotone_gradient (hfun : ConvexOn ℝ s f) (h : ∀ x ∈ s, Has
   rw [add_assoc, ← le_sub_iff_add_le', ← add_sub, sub_self, add_zero] at h₃
   rw [add_comm, add_assoc, ← le_sub_iff_add_le', sub_self] at h₃
   simp only [map_sub] at h₃
-  simp only [map_sub, ContinuousLinearMap.coe_sub', Pi.sub_apply]
+  show (f' x) (x - y) - (f' y) (x - y) ≥ 0
+  simp only [map_sub]
   linarith
 
 end FirstOrderCondition
@@ -284,8 +280,8 @@ theorem Convex_monotone_gradient' (hfun : ConvexOn ℝ s f) (h : ∀ x ∈ s, Ha
   have h' : ∀ x ∈ s, HasFDerivAt f (g x) x := h
   have equiv : ∀ x y : E, inner ℝ (f' x - f' y) (x - y) = (g x - g y) (x - y) := by
     intro x y
-    rw [← InnerProductSpace.toDual_apply]
-    simp only [map_sub, ContinuousLinearMap.coe_sub', Pi.sub_apply, toDual_apply, g]
+    show _ = ((toDual ℝ E) (f' x) - (toDual ℝ E) (f' y)) (x - y)
+    rw [← map_sub]; rfl
   intro x hx y hy
   rw [equiv]
   exact Convex_monotone_gradient hfun h' x hx  y hy
@@ -358,7 +354,7 @@ theorem monotone_gradient_convex {f' : E → (E →L[ℝ] ℝ)} (h₁ : Convex �
     exact HasFDerivAt.hasGradientAt (hf x' hx')
   have equiv : ∀ x y : E, inner ℝ (g x - g y) (x - y) = (f' x - f' y) (x - y) := by
     intro x y
-    rw [← InnerProductSpace.toDual_apply]; simp [g]
+    rw [← InnerProductSpace.toDual_apply_apply (𝕜 := ℝ)]; simp [g]
   have mono' : ∀ x ∈ s, ∀ y ∈ s, inner ℝ (g x - g y) (x - y) ≥ (0 : ℝ) := by
     intro x hx y hy
     specialize mono x hx y hy
@@ -417,8 +413,9 @@ theorem monotone_gradient_strict_convex (hs : Convex ℝ s)
   rcases eq2 with ⟨d, din, e2⟩
   have eq3 : b * inner ℝ (f' (z + d • (y - z))) (y - z) -
       a * inner ℝ (f' (x + c • (z - x))) (z - x) = 0 := by
-    rw [e1, e2]; simp [z]; ring_nf; rw [add_comm, ← add_assoc]
-    simp at eq2; rw [← eq2]; nth_rw 1 [← mul_one (f (a • x + b • y))]; rw [← absum1]; ring_nf
+    rw [e1, e2]
+    have hz : f z = a * f x + b * f y := by simpa [z, smul_eq_mul] using eq2
+    linear_combination (-1 : ℝ) * hz - f z * absum1
   rw [← inner_smul_right, ← inner_smul_right] at eq3
   have this1 : b • (y - z) = a • b • (y - x) := by
     simp [z]; nth_rw 1 [← one_smul ℝ y]; rw [← absum1, add_smul]; simp; rw [← smul_sub, smul_comm]

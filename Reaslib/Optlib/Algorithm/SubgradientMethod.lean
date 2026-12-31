@@ -3,8 +3,7 @@ Copyright (c) 2024 Hongjia Chen, Chenyi Li, Wanyi He, Zaiwen Wen. All rights res
 Released under Apache 2.0 license as described in the file LICENSE.
 Author: Hongjia Chen, Chenyi Li, Wanyi He, Zaiwen Wen
 -/
-import Mathlib.Analysis.Normed.Group.Basic
-import Mathlib.Data.Fintype.Order
+import Mathlib
 import Reaslib.Optlib.Convex.Subgradient
 
 /-!
@@ -201,16 +200,13 @@ theorem subgradient_method_converge :
             simp
             have : f (alg.x i) ∈ Set.range fun (x : Finset.range (k + 1)) => f (alg.x x) := by
               simp; use i
-              constructor
-              · apply lt_of_le_of_lt hi₂; apply (Nat.lt_succ_self k)
-              · simp
             apply csInf_le _ this; apply Finite.bddBelow_range
           _ ≤ inner ℝ (alg.x i - xm) (alg.g i) := by
             simp; apply le_add_of_sub_left_le
             rw [sub_eq_add_neg, ← inner_neg_left, neg_sub, real_inner_comm]
             apply hxm
       rw [add_assoc, add_assoc]
-      apply add_le_add_left; apply add_le_add
+      apply add_le_add_right; apply add_le_add
       · apply neg_le_neg; apply inq₂
       · apply inq₁
     have h₁' : ∀ ⦃i : ℕ⦄, i ≥ 0 ∧ i ≤ k → alg.a i * (2 * (sInf {f (alg.x i) | i ∈ Finset.range (k +
@@ -262,7 +258,7 @@ theorem subgradient_method_fix_step_size {t : ℝ}
   apply (mul_le_mul_iff_of_pos_left hpos).mp
   calc
     2 * ((↑k + 1) * t) * (sInf {x | ∃ i ∈ Finset.range (k + 1), f (alg.x i) = x} - f xm)
-      = 2 * ((↑k + 1) * t) * (sInf {x | ∃ i < k + 1, f (alg.x i) = x} - f xm) := by simp
+      = 2 * ((↑k + 1) * t) * (sInf {x | ∃ i ≤ k, f (alg.x i) = x} - f xm) := by simp
     _ ≤ ‖x₀ - xm‖ ^ 2 + ↑alg.G ^ 2 * ((↑k + 1) * t ^ 2) := by apply hk
     _ = 2 * ((↑k + 1) * t) * (‖x₀ - xm‖ ^ 2 / (2 * (↑k + 1) * t) + ↑alg.G ^ 2 * t / 2) := by
       field_simp
@@ -277,7 +273,7 @@ theorem subgradient_method_fixed_distance {s : ℝ} (hm : IsMinOn f univ xm)
   have heq : (Set.range fun (x : Finset.range (k + 1)) => f (alg.x x)) =
       {x | ∃ i ∈ Finset.range (k + 1), f (alg.x i) = x} := by simp [Set.ext_iff]
   have hnek : Nonempty (Finset.range (k + 1)) := by
-    simp; use 0; apply Nat.succ_pos k
+    exact ⟨⟨0, Finset.mem_range.mpr (Nat.succ_pos k)⟩⟩
   obtain h' := Lipschitz_to_bounded_subgradient alg.lipschitz
   have h₁ :  ∀ ⦃i : ℕ⦄ , i ≥ 0 ∧ i ≤ k → ‖alg.x (i+1) - xm‖ ^ 2 ≤ ‖alg.x i - xm‖ ^ 2 - 2 * (alg.a i)
       * (sInf {f (alg.x i) | i ∈ Finset.range (k + 1)} - f xm) + ‖alg.a i‖ ^ 2 * ‖alg.g i‖ ^ 2:= by
@@ -299,15 +295,12 @@ theorem subgradient_method_fixed_distance {s : ℝ} (hm : IsMinOn f univ xm)
           simp
           have : f (alg.x i) ∈ Set.range fun (x : Finset.range (k + 1)) => f (alg.x x) := by
             simp; use i
-            constructor
-            · apply lt_of_le_of_lt hi₂; apply (Nat.lt_succ_self k)
-            · simp
           apply csInf_le _ this; apply Finite.bddBelow_range
         _ ≤ inner ℝ (alg.x i - xm) (alg.g i) := by
           simp; apply le_add_of_sub_left_le
           rw[sub_eq_add_neg, ← inner_neg_left, neg_sub, real_inner_comm]; apply hxm
     rw[add_assoc, add_assoc]
-    apply add_le_add_left
+    apply add_le_add_right
     apply add_le_add
     · apply neg_le_neg; apply inq₂
     · simp
@@ -356,7 +349,7 @@ theorem subgradient_method_fixed_distance {s : ℝ} (hm : IsMinOn f univ xm)
     apply mul_pos
     · linarith
     · apply hpos₁
-  have h₂' : (2 * (k + 1) * (s / ↑alg.G)) * (sInf {x | ∃ i < k + 1, f (alg.x i) = x} - f xm) ≤
+  have h₂' : (2 * (k + 1) * (s / ↑alg.G)) * (sInf {x | ∃ i ≤ k, f (alg.x i) = x} - f xm) ≤
       ‖x₀ - xm‖ ^ 2 - ‖alg.x (k + 1) - xm‖ ^ 2 + (↑k + 1) * s ^ 2 := by
     apply le_trans _ h₂
     apply mul_le_mul_of_nonneg_right
@@ -377,7 +370,7 @@ theorem subgradient_method_fixed_distance {s : ℝ} (hm : IsMinOn f univ xm)
         rcases hm (alg.x i) with hmi
         apply hmi
   calc
-    _= sInf {x | ∃ i < k + 1, f (alg.x i) = x} - f xm := by simp
+    _= sInf {x | ∃ i ≤ k, f (alg.x i) = x} - f xm := by simp
     _ ≤ (‖x₀ - xm‖ ^ 2 - ‖alg.x (k + 1) - xm‖ ^ 2 + (k + 1) * s ^ 2)
         / (2 * (k + 1) * (s / alg.G)) := by
       apply (le_div_iff₀' hpos₁').mpr h₂'
@@ -563,11 +556,11 @@ lemma subgradient_method_diminishing_step_size (hm : IsMinOn f univ xm)
     have hba₂: b ≥ a₂ :=by
       apply le_trans _ hb; apply le_max_right
     apply hs₁; apply hs₂₀; simp
-    have hne: sInf {x | ∃ i < b + 1, f (alg.x i) = x} - f xm ≥ 0 := by
+    have hne: sInf {x | ∃ i ≤ b, f (alg.x i) = x} - f xm ≥ 0 := by
       have heq : (Set.range fun (x : Finset.range (b + 1)) => f (alg.x x)) =
           {x | ∃ i ∈ Finset.range (b + 1), f (alg.x i) = x} := by simp [Set.ext_iff]
       have hneb : Nonempty (Finset.range (b + 1)) := by
-        simp; use 0; apply Nat.succ_pos b
+        exact ⟨⟨0, Finset.mem_range.mpr (Nat.succ_pos b)⟩⟩
       apply le_sub_right_of_add_le
       simp
       apply le_csInf
@@ -588,7 +581,7 @@ lemma subgradient_method_diminishing_step_size (hm : IsMinOn f univ xm)
               (2 * Finset.sum (Finset.range (b + 1)) alg.a) := by
         rw [abs_of_nonneg hne]
         have := @subgradient_method_converge E _ _ f xm x₀ alg b
-        simp only [Finset.mem_range] at this
+        simp only [Finset.mem_range, Nat.lt_add_one_iff] at this
         apply (le_div_iff₀' hpos).mpr
         exact this
       _ = ‖x₀ - xm‖ ^ 2 / (2 * Finset.sum (Finset.range (b + 1)) alg.a) + (↑alg.G ^ 2 *

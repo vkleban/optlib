@@ -1,11 +1,5 @@
-import Mathlib.LinearAlgebra.Matrix.PosDef
-import Mathlib.Analysis.InnerProductSpace.Basic
+import Mathlib
 
-import Mathlib.LinearAlgebra.Matrix.Spectrum
-import Mathlib.Data.Matrix.ColumnRowPartitioned
-import Mathlib.Analysis.Matrix
-import Mathlib.Analysis.CStarAlgebra.Matrix
-import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import Reaslib.NumericalAlgebra.Basics.Orthogonality
 
 /-!
@@ -195,9 +189,7 @@ theorem finrank_range_decomp_of_norm_attains [FiniteDimensional 𝕜 V]
         simp [v₂, inner_sub_left, inner_smul_right]
         right
         simp [inner_smul_left, a]
-        have h : ⟪e₁, e₁⟫_𝕜 = 1 := by simp [inner_self_eq_norm_sq_to_K, he₁]
-        rw [h, mul_one, sub_self]
-      simp at T₂
+        simp [he₁]
       refine mem_sup.mpr ⟨a • T e₁, ?_, T₂ ⟨v₂, hv₂⟩, by simp, ?_⟩
       · exact mem_span_singleton.mpr ⟨a,rfl⟩
       · unfold v₂ T₂
@@ -536,7 +528,7 @@ theorem starProjection_range_eq_sum_inner (v : W) :
   (range T).starProjection v =
     ∑ i : Fin r, (⟪hT.w i, v ⟫_𝕜) • hT.w i := by
   obtain ⟨b₂, hb₂⟩ := hT.exists_orthonormalBasis_range
-  have := OrthonormalBasis.orthogonalProjection_eq_sum
+  have := OrthonormalBasis.orthogonalProjectionOnto_apply_eq_sum
     (U := range T)
     (b := b₂) v
   simp [starProjection_apply, this, hb₂]
@@ -549,7 +541,7 @@ theorem starProjection_orthogonal_ker_eq_sum_inner (v : V) :
   (ker T)ᗮ.starProjection v =
     ∑ i : Fin r, (⟪hT.v i, v⟫_𝕜) • hT.v i := by
   obtain ⟨b₁, hb₁⟩ := hT.exists_orthonormalBasis_orthogonal_ker
-  have := OrthonormalBasis.orthogonalProjection_eq_sum
+  have := OrthonormalBasis.orthogonalProjectionOnto_apply_eq_sum
     (U := (ker T)ᗮ)
     (b := b₁) v
   simp [starProjection_apply, this, hb₁]
@@ -643,7 +635,10 @@ theorem singular_value_decomposition [FiniteDimensional 𝕜 V] (T : V →ₗ[�
     · -- The equation for operator T
       intro i
       cases i using Fin.cases with
-      | zero => simp [w₁, σ₁, hT_e₁_nonzero]
+      | zero =>
+        have hne : ((‖T e₁‖ : ℝ) : 𝕜) ≠ 0 := by simp [hT_e₁_nonzero]
+        change T e₁ = ((‖T e₁‖ : ℝ) : 𝕜) • ((‖T e₁‖ : ℝ) : 𝕜)⁻¹ • T e₁
+        rw [smul_inv_smul₀ hne]
       | succ i' => simp [hT_eq, hTv' i']
     · -- Kernel condition
       apply hT_kernel_condition (by simp [T₂, V₂]) hker'
@@ -842,7 +837,7 @@ end LinearMap
 
 namespace Matrix
 
-open InnerProductSpace ContinuousLinearMap Module LinearMap Submodule NNReal RCLike Matrix
+open InnerProductSpace ContinuousLinearMap _root_.Module LinearMap Submodule NNReal RCLike Matrix
 
 variable {𝕜 : Type*} [RCLike 𝕜]
 variable {m n : ℕ}

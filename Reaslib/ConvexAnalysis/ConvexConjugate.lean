@@ -1,15 +1,4 @@
-import Mathlib.Order.LiminfLimsup
-import Mathlib.Analysis.InnerProductSpace.ProdL2
-import Mathlib.Topology.Defs.Filter
-import Mathlib.Data.EReal.Basic
-import Mathlib.Analysis.Normed.Lp.ProdLp
-import Mathlib.Data.PFun
-import Mathlib.Data.Set.Card
-import Mathlib.Analysis.Convex.Intrinsic
-import Mathlib.Analysis.NormedSpace.HahnBanach.Separation
-import Mathlib.Analysis.Normed.Operator.BanachSteinhaus
-import Mathlib.Topology.Algebra.Module.LinearMap
-import Mathlib.Analysis.InnerProductSpace.Adjoint
+import Mathlib
 import Reaslib.ConvexAnalysis.ClosedFunction_Closure_Proper
 import Reaslib.ConvexAnalysis.AffineMinorant
 import Reaslib.Basic.EReal
@@ -838,7 +827,7 @@ is itself a proper function.
   function is bounded below by an affine function `⟪x, a⟫ - b`. This directly implies that
   the conjugate `f*(a)` is bounded above by `b`, and therefore must be finite.
 -/
-instance proper_convex_proper_conjugate [FiniteDimensional ℝ E] (hfp : ProperFunction univ f)
+theorem proper_convex_proper_conjugate [FiniteDimensional ℝ E] (hfp : ProperFunction univ f)
     (hfc : ConvexOn ℝ (dom univ f) f) : ProperFunction univ (convex_conjugate univ f) where
   uninfinity := by --wyj
     intro x _
@@ -866,7 +855,7 @@ This instance proves that the closure of a proper convex function is also a prop
 - `existence_of_finite_value`: Proved by noting that `cl(f) ≤ f`, so if `f` is finite
   at some point `x`, `cl(f)` cannot be `⊤` everywhere.
 -/
-instance univ_convex_closure_proper' (f : E → EReal) [hp : ProperFunction univ f]
+theorem univ_convex_closure_proper' (f : E → EReal) [hp : ProperFunction univ f]
     (hc : ConvexOn ℝ (dom univ f) f) [FiniteDimensional ℝ E] :
     ProperFunction univ (Function.closure f univ) where
   uninfinity := by

@@ -1,10 +1,4 @@
-import Mathlib.LinearAlgebra.Matrix.Block
-import Mathlib.Algebra.Group.Pi.Units
-import Mathlib.Analysis.Matrix
-import Mathlib.Analysis.CStarAlgebra.Matrix
-import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
-import Mathlib.LinearAlgebra.Matrix.IsDiag
-import Mathlib.LinearAlgebra.Matrix.PosDef
+import Mathlib
 
 open Matrix
 
@@ -35,7 +29,7 @@ def Norm_ofPosDef {n : Type*} [Fintype n] (A : {X : Matrix n n ℝ // Matrix.Pos
     (n → ℝ) → ℝ :=
   fun x ↦ Real.sqrt (x ⬝ᵥ (A *ᵥ x))
 
-instance Norm_ofPosDef.toNorm {n : Type*} [Fintype n] (A : {X : Matrix n n ℝ // Matrix.PosDef X}) :
+@[reducible] def Norm_ofPosDef.toNorm {n : Type*} [Fintype n] (A : {X : Matrix n n ℝ // Matrix.PosDef X}) :
     Norm (n → ℝ) where
   norm := Norm_ofPosDef A
 
@@ -80,7 +74,7 @@ abbrev Matrix.diagPart {n α : Type*} [DecidableEq n] (X : Matrix n n α) [Zero 
 lemma Matrix.part_decompose {n α : Type*} [LinearOrder n] (X : Matrix n n α) [AddZeroClass α] :
     X = Matrix.lowerPart X + Matrix.upperPart X + Matrix.diagPart X := by
   ext i j
-  simp only [diagonal, add_apply, lowerPart, ge_iff_le, upperPart, of_apply]
+  simp only [diagonal, Matrix.add_apply, lowerPart, ge_iff_le, upperPart, of_apply]
   split_ifs with h1 h2 h3 h4 h5 h6 h7
   on_goal 2 => exact absurd (le_antisymm h1 h2) h3
   on_goal 7 => exact absurd (not_le.mp h1).le h5
@@ -174,11 +168,7 @@ lemma lemma_3_1 (A : Matrix (Fin n) (Fin n) α) (hA : ∀ i, A i i ≠ 0) :
     det_of_lowerTriangular (A.diagPart + A.lowerPart) h
   have det_unit : IsUnit (A.diagPart + A.lowerPart).det := by
     rw [det_eq]
-    simp [- add_apply]
-    push_neg
-    simp [- add_apply] at h_diag
-    push_neg at h_diag
-    exact lemma_le_0_1 (A.diagPart + A.lowerPart) h_diag
+    exact (lemma_le_0_1 (A.diagPart + A.lowerPart) fun i => (h_diag i).ne_zero).isUnit
   exact det_unit
 
 theorem Matrix.diagnonzero_diag_minus_lowerPart_Invertable
@@ -284,22 +274,23 @@ lemma inv_eq
   by_cases h : i = j
   · split_ifs
     rw [h]
-    simp only [det_diagonal, Ring.inverse_eq_inv', adjugate_diagonal, smul_apply,
+    simp only [det_diagonal, Ring.inverse_eq_inv', adjugate_diagonal, Matrix.smul_apply,
       diagonal_apply_eq, smul_eq_mul, one_div]
     refine (IsUnit.inv_mul_eq_iff_eq_mul ?_).mpr ?_
     · have h1 : ∏ i, A i i ≠ 0 := by
         exact prod_ne_zero_iff.mpr fun a a_1 ↦ hA a
       exact Ne.isUnit h1
-    · refine Eq.symm (CancelDenoms.inv_subst (hA j) ?_)
+    · refine Eq.symm (Mathlib.Tactic.CancelDenoms.inv_subst (hA j) ?_)
       refine prod_erase_mul univ (fun «x» ↦ A «x» «x») ?_
       exact mem_univ j
   · split_ifs
-    simp only [det_diagonal, Ring.inverse_eq_inv', adjugate_diagonal, smul_apply, smul_eq_mul,
+    simp only [det_diagonal, Ring.inverse_eq_inv', adjugate_diagonal, Matrix.smul_apply, smul_eq_mul,
       mul_eq_zero, inv_eq_zero]
     right
     exact diagonal_apply_ne' (fun i ↦ ∏ i ∈ univ.erase i, A i i) fun a ↦ h (id (Eq.symm a))
 
 -- D⁻¹ * D = 1
+set_option backward.isDefEq.respectTransparency false in
 lemma inv_mul_eq
   (A : Matrix (Fin n) (Fin n) ℝ)
   (hdiag : ∀ i, A i i > 0)
@@ -447,6 +438,7 @@ lemma sqrtpos_eq
 #check isDiag_iff_diagonal_diag
 #check IsDiag
 -- D^-1/2⁻¹ = D^1/2
+set_option backward.isDefEq.respectTransparency false in
 lemma negsqrt_inv_eq
   (A : Matrix (Fin n) (Fin n) ℝ)
   (hdiag : ∀ i, A i i > 0)
@@ -460,7 +452,7 @@ lemma negsqrt_inv_eq
   by_cases h1 : i = j
   · split_ifs
     rw [Matrix.inv_def]
-    simp only [Ring.inverse_eq_inv', smul_apply, smul_eq_mul]
+    simp only [Ring.inverse_eq_inv', Matrix.smul_apply, smul_eq_mul]
     let B := fun i j ↦ if i = j then (√(A i j))⁻¹ else 0
     have h11 : B = fun i j ↦ if i = j then (√(A i j))⁻¹ else 0 := rfl
     rw [← h11, h1]
@@ -473,6 +465,7 @@ lemma negsqrt_inv_eq
     sorry
 
 -- D^-1/2ᵀ = D^-1/2
+set_option backward.isDefEq.respectTransparency false in
 lemma sqrt_symm
   (A : Matrix (Fin n) (Fin n) ℝ)
   :

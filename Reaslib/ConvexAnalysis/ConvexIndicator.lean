@@ -39,7 +39,7 @@ noncomputable instance ConvexIndicator_is_proper (X : Set α) :
     rw [if_pos hx]
     exact EReal.zero_lt_top
 
-noncomputable instance ConvexIndicator_is_proper_on_univ {s : Set α} (hs : s.Nonempty) :
+theorem ConvexIndicator_is_proper_on_univ {s : Set α} (hs : s.Nonempty) :
     ProperFunction univ (s.convex_indicator) where
   uninfinity := by
     intro a _
@@ -132,7 +132,7 @@ variable [TopologicalSpace E]
 
 lemma lowerSemicontinuous_convex_indicator_of_closed {C : Set E} (hc : IsClosed C) :
     LowerSemicontinuous C.convex_indicator := by
-  unfold LowerSemicontinuous LowerSemicontinuousAt Set.convex_indicator
+  unfold LowerSemicontinuous Semicontinuous SemicontinuousAt Set.convex_indicator
   intro x y hy
   rw[eventually_nhds_iff]
   by_cases xc : x ∈ C

@@ -1,14 +1,4 @@
-import Mathlib.Analysis.Convex.Intrinsic
-import Mathlib.Analysis.NormedSpace.HahnBanach.Separation
-import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Basic
-import Mathlib.LinearAlgebra.FiniteDimensional.Basic
-import Mathlib.Analysis.InnerProductSpace.Projection.Basic
-import Mathlib.Algebra.Module.Basic
-import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
-import Mathlib.Analysis.InnerProductSpace.Projection.Submodule
-import Mathlib.Algebra.GroupWithZero.Action.Pointwise.Set
-import Mathlib.Order.Filter.AtTopBot.Defs
-import Mathlib.Order.Filter.Defs
+import Mathlib
 import Reaslib.Basic.ProperFunction
 
 variable {E F : Type*}
@@ -61,7 +51,7 @@ lemma separate_two_sets_iff_inf_sup_Cond'' (s : Set E) (t : Set E)
       exact OrderTop.bddAbove (Set.range (fun x : s => ((inner ℝ b x : ℝ) : EReal)))
     have h4 : ((inner ℝ b x : ℝ) : EReal) ≤ ⨆ x ∈ s, ((inner ℝ b x : ℝ) : EReal) := by
       have : Nonempty (Subtype (Membership.mem s)) := by exact Nonempty.to_subtype hns
-      rw [ciSup_subtype'] /- requires Bdd and nonempty -/
+      rw [cbiSup_eq_ciSup_subtype] /- requires Bdd and nonempty -/
       exact le_ciSup h3 ⟨x, hx⟩
       exact h3
       simp [sSup_empty] /- sSup ∅ ≤ ⨆ i, ↑(inner b ↑i) -/
@@ -161,12 +151,12 @@ theorem separation_point_from_convex_rel_open
         exact h
       exact hx (this x p s ht)
     obtain ⟨g, hg_strict_sep⟩ := geometric_hahn_banach_point_open  hs''_conv hs''_open hx''
-    use g.comp (orthogonalProjection S); intro a ha
-    rw [@gt_iff_lt,← sub_pos, ← map_sub (g.comp (orthogonalProjection S))]
+    use g.comp (Submodule.orthogonalProjectionOnto S); intro a ha
+    rw [@gt_iff_lt,← sub_pos, ← map_sub (g.comp (Submodule.orthogonalProjectionOnto S))]
     have h_ax_in_S : a - x ∈ S := vsub_mem_direction (mem_affineSpan ℝ ha) hx_in_A
     have ha_p_in_S : a - p ∈ S := vsub_mem_direction (mem_affineSpan ℝ ha) (mem_affineSpan ℝ hp)
     rw [ContinuousLinearMap.comp_apply]
-    have : S.orthogonalProjection (a - x) = ⟨a - x, h_ax_in_S⟩ := by
+    have : S.orthogonalProjectionOnto (a - x) = ⟨a - x, h_ax_in_S⟩ := by
       exact SetLike.coe_eq_coe.mp (starProjection_eq_self_iff.mpr h_ax_in_S)
     have sep: g ⟨a - x, h_ax_in_S⟩ = g (⟨a - p, ha_p_in_S⟩ - ⟨x - p, h_x'_in_S⟩) := by
       apply DFunLike.congr rfl (SetLike.coe_eq_coe.mp (by change a - x = (a - p) - (x - p); abel))
@@ -202,14 +192,14 @@ lemma exists_hyperplane_containing_affine_subspace_separating_convex_set
   ∃ (g : E →L[ℝ] ℝ) (c : ℝ), (∀x ∈ M.1 , g x = c) ∧ ∀x ∈ C , g x > c := by
   let ⟨p, hp⟩ := hm_nonempty
   let proj : E →L[ℝ] E :=
-  ContinuousLinearMap.comp (subtypeL M.directionᗮ) (orthogonalProjection M.directionᗮ)
+  ContinuousLinearMap.comp (subtypeL M.directionᗮ) (Submodule.orthogonalProjectionOnto M.directionᗮ)
   let C' := proj '' C; let p' := proj p
   have con_C' : Convex ℝ C' := Convex.is_linear_image hC (proj.isLinear)
   have disjcp : p' ∉  C' := by
     rintro ⟨t, ht_in_C, h_proj_t_eq_p'⟩
     have h_vsub_in_direction : t - p ∈ M.direction := by
       rw [← orthogonal_orthogonal M.direction]
-      apply orthogonalProjection_eq_zero_iff.mp
+      apply orthogonalProjectionOnto_eq_zero_iff.mp
       apply Subtype.ext_iff.mpr
       exact (by change proj (t - p) = 0; rw [map_sub, h_proj_t_eq_p', sub_self])
     have ht_in_M : t ∈ M := (vsub_right_mem_direction_iff_mem hp t).mp h_vsub_in_direction
@@ -224,8 +214,8 @@ lemma exists_hyperplane_containing_affine_subspace_separating_convex_set
     rw [← sub_eq_zero, ← map_sub]
     apply ZeroMemClass.coe_eq_zero.mpr
     simp only [ContinuousLinearMap.coe_coe]
-    exact orthogonalProjection_orthogonal_apply_eq_zero (vsub_mem_direction hx hp)
-  simp only [ContinuousLinearMap.coe_comp', comp_apply, gt_iff_lt]
+    exact orthogonalProjectionOnto_orthogonal_apply_eq_zero (vsub_mem_direction hx hp)
+  simp only [ContinuousLinearMap.coe_comp, comp_apply, gt_iff_lt]
   exact hg (proj x) (mem_image_of_mem (⇑proj) hx)
 
 lemma exists_hyperplane_containing_affine_subspace_separating_convex_set'

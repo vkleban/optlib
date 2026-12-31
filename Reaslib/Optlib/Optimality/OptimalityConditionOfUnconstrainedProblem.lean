@@ -3,9 +3,7 @@ Copyright (c) 2023 Chenyi Li. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Chenyi Li, Zaiwen Wen
 -/
-import Mathlib.Analysis.Convex.Basic
-import Mathlib.Analysis.Calculus.MeanValue
-import Mathlib.Analysis.InnerProductSpace.Positive
+import Mathlib
 import Reaslib.Optlib.Convex.ConvexFunction
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]

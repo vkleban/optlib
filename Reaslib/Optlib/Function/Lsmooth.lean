@@ -4,8 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Chenyi Li, Ziyu Wang, Yuxuan Wu, Junda Ying,
          Hongjia Chen, Shengyang Xu, Zaiwen Wen
 -/
-import Mathlib.Topology.EMetricSpace.Lipschitz
-import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib
 import Reaslib.Optlib.Optimality.OptimalityConditionOfUnconstrainedProblem
 import Reaslib.Optlib.Differential.Lemmas
 
@@ -152,7 +151,7 @@ theorem lipschitz_continuos_upper_bound'
   have h' : ∀ x : E, HasFDerivAt f (g x) x := h₁
   have equiv : ∀ x y : E, inner (ℝ) (f' x) (y - x) = (g x) (y - x) := by
     intro x y
-    rw [InnerProductSpace.toDual_apply]
+    rw [InnerProductSpace.toDual_apply_apply]
   have h₂' : LipschitzWith l g := by
     simp only [g]
     rw [lipschitzWith_iff_norm_sub_le]
@@ -210,12 +209,11 @@ theorem lipschitz_to_lnorm_sub_convex (hs : Convex ℝ s)
     intro x hx y hy
     calc
     _ = l.1 * (inner (ℝ) (x - y) (x - y)) - inner (ℝ) (f' x - f' y) (x - y) := by
-      simp [g']
-      rw [← sub_add, sub_right_comm, sub_add, inner_sub_left, ← smul_sub, inner_smul_left]
-      simp only [conj_trivial]
+      simp only [g']
+      rw [show l.1 • x - f' x - (l.1 • y - f' y) = l.1 • (x - y) - (f' x - f' y) by
+        rw [smul_sub]; abel, inner_sub_left, real_inner_smul_left]
     _ = l * ‖x - y‖ ^ 2 - inner (ℝ) (f' x - f' y) (x - y) := by
-      simp; left
-      apply real_inner_self_eq_norm_sq
+      rw [real_inner_self_eq_norm_sq]; rfl
     _ ≥ l * ‖x - y‖ ^ 2 - ‖f' x - f' y‖ * ‖x - y‖ := by
       apply add_le_add; linarith
       simp
@@ -287,7 +285,7 @@ theorem convex_to_lower {l : ℝ} (h₁ : ∀ x : E, HasGradientAt f (f' x) x)
         _ = (l / 2) * ‖a • x₁ + b • y₁‖ ^ 2 - f (a • x₁ + b • y₁) +
             (a * inner (ℝ) (f' s) x₁ + b * inner (ℝ) (f' s) y₁) := by ring_nf
         _ ≤ a • (l / 2 * ‖x₁‖ ^ 2 - f x₁) + b • (l / 2 * ‖y₁‖ ^ 2 - f y₁) +
-            (a * inner (ℝ) (f' s) x₁ + b * inner (ℝ) (f' s) y₁) := by apply add_le_add_right h₂'
+            (a * inner (ℝ) (f' s) x₁ + b * inner (ℝ) (f' s) y₁) := by apply add_le_add_left h₂'
         _ = a • (l / 2 * ‖x₁‖ ^ 2 - (f x₁ - inner (ℝ) (f' s) x₁)) + b •
             (l / 2 * ‖y₁‖ ^ 2 - (f y₁ - inner (ℝ) (f' s) y₁)) := by simp; ring_nf
   let gs' := fun s ↦ (fun z ↦ l • z - (fs' s z))
@@ -315,7 +313,7 @@ theorem convex_to_lower {l : ℝ} (h₁ : ∀ x : E, HasGradientAt f (f' x) x)
         inner (ℝ) (l • z₁ - fs' s z₁) (z₂ - z₁)) := by
       rw [add_comm] at t₁₀
       apply le_sub_left_of_add_le t₁₀
-    simp only [] at t₁₁; rw [← sub_add (l / 2 * ‖z₁‖ ^ 2) _ _] at t₁₁
+    rw [← sub_add (l / 2 * ‖z₁‖ ^ 2) _ _] at t₁₁
     calc
       _ ≤ l / 2 * ‖z₂‖ ^ 2 - (l / 2 * ‖z₁‖ ^ 2 - f z₁ +
           inner (ℝ) (f' s) z₁ + inner (ℝ) (l • z₁ - fs' s z₁) (z₂ - z₁)) := by apply t₁₁

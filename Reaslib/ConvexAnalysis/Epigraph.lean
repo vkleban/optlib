@@ -3,11 +3,7 @@ Copyright (c) 2025  Yifan Bai, Yunxi Duan, Zichen Wang, Chenyi Li. All rights re
 Released under Apache 2.0 license as described in the file LICENSE.
 Author: Yifan Bai, Yunxi Duan, Zichen Wang, Chenyi Li
 -/
-import Mathlib.Analysis.Convex.Intrinsic
-import Mathlib.LinearAlgebra.Dual.Basis
-import Mathlib.LinearAlgebra.Dual.Lemmas
-import Mathlib.Analysis.NormedSpace.HahnBanach.Separation
-import Mathlib.Analysis.InnerProductSpace.Dual
+import Mathlib
 import Reaslib.Basic.ProperFunction
 
 /-!
@@ -322,7 +318,7 @@ lemma convex_epi_convex_ineq_of_bot_within [NormedSpace ℝ E] (hf : Convex ℝ 
   obtain h1 := Eq.symm (coe_toReal (LT.lt.ne_top (x_dom_lt_top (h_dom hm hn hp hq hpq)))
     (LT.lt.ne_bot (not_bot)))
   let rn := (f n).toReal -- find a real number rn above the function value at n
-  have h2 : (n, rn) ∈ f.Epi s := ⟨mem_of_mem_inter_left hn, le_coe_toReal (LT.lt.ne_top hn.2)⟩
+  have h2 : (n, rn) ∈ f.Epi s := ⟨hn.1, le_coe_toReal (LT.lt.ne_top hn.2)⟩
   /-
   Note that since f m = -∞, any real number is in the epigraph at point m.
   We have (p • m + q • n, r = f (p • m + q • n)) ∈ f.Epi s and (n, rn) ∈ f.Epi s.
@@ -332,7 +328,7 @@ lemma convex_epi_convex_ineq_of_bot_within [NormedSpace ℝ E] (hf : Convex ℝ 
   holds, and r > p • ((r - q • rn)/p - 1) + q • rn, which contradicts the convexity of the epigraph.
   -/
   have h3 : (m, (r - q • rn)/p - 1) ∈ f.Epi s := by
-    exact ⟨mem_of_mem_inter_left hm, by simp [h]⟩
+    exact ⟨hm.1, by simp [h]⟩
   obtain h4 := (hf h3 h2 hp hq hpq).2
   simp at h4; rw [h1] at h4; norm_cast at h4
   have h5 : ¬ r ≤ p • ((r - q • rn)/p - 1) + q • rn := by
@@ -499,7 +495,6 @@ theorem EReal_epi_closed_of_Real_epi_closed_of_nebot_netop {xn : ℕ → E × ER
     simp at hxntop
     obtain ⟨b, hb⟩ := hxntop
     use b
-    simp
     constructor
     · exact hb.1
     by_cases hfb : f (xn b).1 = ⊥

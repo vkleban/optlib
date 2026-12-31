@@ -2,13 +2,9 @@
 Copyright (c) 2025 Pengfei Hao, Yuhao Jiang, Zichen Wang, Chenyi Li. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
-import Mathlib.Analysis.Convex.Intrinsic
-import Mathlib.Analysis.InnerProductSpace.ProdL2
-import Mathlib.Geometry.Convex.Cone.Basic
-import Mathlib.Geometry.Convex.Cone.Pointed
-import Mathlib.Analysis.Convex.Join
+import Mathlib
 
-set_option linter.style.commandStart true
+set_option linter.style.whitespace true
 
 
 /-!
@@ -86,7 +82,7 @@ def affSpanDirEquiv
       simpa only [affSpanEquiv, Equiv.toFun_as_coe, Equiv.coe_fn_mk]
       using .subtype_mk (.comp (continuous_sub_right _) continuous_subtype_val) _, by
       simpa only [affSpanEquiv, Equiv.toFun_as_coe, Equiv.coe_fn_mk]
-      using .subtype_mk (.comp (continuous_add_right _) continuous_subtype_val) _⟩
+      using .subtype_mk (.comp (continuous_id.add continuous_const) continuous_subtype_val) _⟩
 
 /-
 It is a function that maps affine space elements to the vector space V.
@@ -119,7 +115,7 @@ Lemma. If `x` is in the range of `affSpanCoerce_pre'`,
 then `invFun` followed by the map returns `x`.
 Purpose: provides a partial inverse on the range.
 -/
-lemma inv_eq_self {x} {s : Set V} (hs : s.Nonempty) (hx : x ∈ range (affSpanCoerce_pre' 𝕜 hs)) :
+lemma inv_eq_self' {x} {s : Set V} (hs : s.Nonempty) (hx : x ∈ range (affSpanCoerce_pre' 𝕜 hs)) :
    (affSpanCoerce_pre' 𝕜 hs) (Function.invFun (affSpanCoerce_pre' 𝕜 hs) x) = x := by
   let g := (affSpanCoerce_pre' 𝕜 hs)
   change g (Function.invFun g x) = x
@@ -306,7 +302,7 @@ theorem affineSpan_of_product_space [NontriviallyNormedField R] [NormedAddCommGr
     [NormedSpace R α] [Module R α] [NormedAddCommGroup β] [NormedSpace R β] [Module R β]
     (M : Set α) (N : Set β) : (affineSpan R (M ×ˢ N) :
     Set (α × β)) = (affineSpan R M : Set α) ×ˢ (affineSpan R N : Set β) := by
-  ext x; simp [spanPoints]
+  ext x; rw [coe_affineSpan, coe_affineSpan, coe_affineSpan]; simp [spanPoints]
   constructor
   · intro ⟨a, b, ⟨ha, hb⟩, ⟨m, n, hmn, hx⟩⟩
     rw [Prod.eq_iff_fst_eq_snd_eq] at hx
@@ -451,9 +447,9 @@ theorem openSegment_sub_intrinsicInterior {s : Set V} (hsc : Convex 𝕜 s) {x y
       exact mem_image_of_mem g hy
     -- push forward endpoints
     have hgx : h (g x) = x :=
-      inv_eq_self 𝕜 hs (mem_range_of_mem_image _ _ hx)
+      inv_eq_self' 𝕜 hs (mem_range_of_mem_image _ _ hx)
     have hgy : h (g y) = y :=
-      inv_eq_self 𝕜 hs (mem_range_of_mem_image _ _ hy)
+      inv_eq_self' 𝕜 hs (mem_range_of_mem_image _ _ hy)
     change openSegment 𝕜 x y ⊆ h '' interior (h ⁻¹' s)
     -- map open segment through `h`
     have hop : h '' (openSegment 𝕜 (g x) (g y)) = openSegment 𝕜 (h (g x)) (h (g y)) := by
@@ -534,7 +530,7 @@ lemma affineSpan_le_intrinsicInterior [FiniteDimensional ℝ V] (hsc : Convex �
       IsOpen.affineSpan_eq_top isOpen_interior this
     simp [this]
     refine affineSpan_le.mpr ?_
-    simp only [coe_map, top_coe, image_univ]
+    change s ⊆ range h
     apply sub_range
   simp [not_nonempty_iff_eq_empty.mp hs]
 
@@ -667,9 +663,9 @@ lemma intrinsicInterior_forall_exist_of_intrinsicInterior {z : V}
     rw [← hgu (interior (h ⁻¹' s))]
     exact mem_image_of_mem g hz
 
-  have hgx : h (g x) = x := inv_eq_self ℝ hs <| sub_range ℝ hs hx
+  have hgx : h (g x) = x := inv_eq_self' ℝ hs <| sub_range ℝ hs hx
 
-  have hgz : h (g z) = z := inv_eq_self ℝ hs <| mem_range_of_mem_image _ _ hz
+  have hgz : h (g z) = z := inv_eq_self' ℝ hs <| mem_range_of_mem_image _ _ hz
 
   have ⟨μ ,hu1, hu⟩:= prolongation_of_interior' hx' (g x)
   use μ ,hu1
@@ -879,7 +875,6 @@ lemma in_affineSpan_openSegment {x y : V} (h : x ≠ y) :
     nth_rw 1 [← one_smul 𝕜 y]
     rw [← sub_smul]
     norm_num
-    rw [smul_right_inj (by norm_num)]
     exact h.symm
 
   let v := z -ᵥ u
@@ -911,7 +906,7 @@ lemma intrinsicClosure_openSegment {x y : V} (hn : x ≠ y) :
   let h := affSpanCoerce_pre 𝕜 hs
   let g := Function.invFun h
   have hgx : h (g x) = x:= by
-    apply inv_eq_self 𝕜 hs
+    apply inv_eq_self' 𝕜 hs
     simp
     have b : x -ᵥ Exists.choose hs ∈ (affineSpan 𝕜 (openSegment 𝕜 x y)).direction := by
       refine (vsub_right_mem_direction_iff_mem ?hp x).mpr ?_
@@ -922,7 +917,7 @@ lemma intrinsicClosure_openSegment {x y : V} (hn : x ≠ y) :
     exact (eq_vadd_iff_vsub_eq x _ _).mpr rfl
 
   have hgy : h (g y) = y := by
-    apply inv_eq_self 𝕜 hs
+    apply inv_eq_self' 𝕜 hs
     simp
     have b : y -ᵥ Exists.choose hs ∈ (affineSpan 𝕜 (openSegment 𝕜 x y)).direction := by
       refine (vsub_right_mem_direction_iff_mem ?hp y).mpr ?_
@@ -1239,12 +1234,12 @@ lemma Fin_two_inter {a b : Set V} {s : (Fin 2) → Set V}
   ext x
   constructor
   · intro hx
-    simp at hx
+    rw [mem_iInter] at hx
     have h1 : x ∈ a := Eq.mp (congrArg (fun _a ↦ x ∈ _a) hs0) (hx 0)
     have h2 : x ∈ b := Eq.mp (congrArg (fun _a ↦ x ∈ _a) hs1) (hx 1)
     exact mem_inter h1 h2
   intro hx
-  simp; intro i
+  rw [mem_iInter]; intro i
   by_cases h : i = 0
   · rw [h, hs0]; exact hx.1
   rw [Fin.eq_one_of_ne_zero i h, hs1]; exact hx.2
@@ -1675,7 +1670,7 @@ section Thm_6_8
 
 def LinearMap.fst_WithLp2 (M N : Type*) [NormedAddCommGroup M] [NormedSpace ℝ M]
     [NormedAddCommGroup N] [NormedSpace ℝ N] : WithLp 2 (M × N) →ₗ[ℝ] M where
-  toFun := Prod.fst
+  toFun := WithLp.fst
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
@@ -1683,7 +1678,7 @@ noncomputable def ContinuousLinearMap.fst_WithLp2 (M N : Type*)
     [NormedAddCommGroup M] [NormedSpace ℝ M]
     [NormedAddCommGroup N] [NormedSpace ℝ N] :
     WithLp 2 (M × N) →L[ℝ] M where
-  cont := continuous_fst
+  cont := continuous_fst.comp (WithLp.prod_continuous_ofLp 2 M N)
   toLinearMap := LinearMap.fst_WithLp2 M N
 
 /-
@@ -1696,7 +1691,8 @@ def D (C : Set (E × F)) : Set E := Prod.fst '' C
 
 lemma D_eq_projection {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [NormedAddCommGroup F] [NormedSpace ℝ F] (C : Set (E × F)) :
-    D C = ContinuousLinearMap.fst_WithLp2 E F '' C := rfl
+    D C = ContinuousLinearMap.fst_WithLp2 E F '' (WithLp.toLp 2 '' C) := by
+  rw [image_image]; rfl
 
 lemma Set.prod_decomp (S : Set (E × F)) : S = ⋃ i ∈ D S, (M i ∩ S) := by
   ext x; simp
@@ -1805,7 +1801,7 @@ theorem mem_intrinsicInterior_prod_iff {C D}
     rw [←linearMap_intrinsicInterior C Proj hC, hProj_C_eq_D]
   let M : AffineSubspace ℝ (E × F) := {
     carrier := {(y₀, z) | z : F},
-    smul_vsub_vadd_mem := by simp
+    smul_vsub_vadd_mem' := by simp
   }
   have hp : y₀ ∈ intrinsicInterior ℝ D → Proj ⁻¹' {y₀} ∩ intrinsicInterior ℝ C =
       {(y₀, z) | z ∈ intrinsicInterior ℝ (Cy y₀)} := fun hy₀ => by calc
@@ -1844,6 +1840,57 @@ theorem intrinsicInterior_open {s : Set E} (hs : IsOpen s) : intrinsicInterior �
 
 
 /-
+Compatibility shim: `Convex.toCone` and its basic lemmas were removed from Mathlib
+(superseded by `ConvexCone.hull`). The definitions below restore them verbatim
+so that the statements in this file keep their original meaning.
+-/
+section ToConeCompat
+
+variable {𝕜 : Type*} {M : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
+  [AddCommGroup M] [Module 𝕜 M]
+
+/-- The set of vectors proportional to those in a convex set forms a convex cone. -/
+def Convex.toCone (s : Set M) (hs : Convex 𝕜 s) : ConvexCone 𝕜 M := by
+  apply ConvexCone.mk (⋃ (c : 𝕜) (_ : 0 < c), c • s) <;> simp only [mem_iUnion, mem_smul_set]
+  · rintro c c_pos _ ⟨c', c'_pos, x, hx, rfl⟩
+    exact ⟨c * c', mul_pos c_pos c'_pos, x, hx, (smul_smul _ _ _).symm⟩
+  · rintro _ ⟨cx, cx_pos, x, hx, rfl⟩ _ ⟨cy, cy_pos, y, hy, rfl⟩
+    have : 0 < cx + cy := add_pos cx_pos cy_pos
+    refine ⟨_, this, _, convex_iff_div.1 hs hx hy cx_pos.le cy_pos.le this, ?_⟩
+    simp only [smul_add, smul_smul, mul_div_assoc', mul_div_cancel_left₀ _ this.ne']
+
+variable {s : Set M} (hs : Convex 𝕜 s) {x : M}
+
+include hs in
+theorem Convex.mem_toCone : x ∈ hs.toCone s ↔ ∃ c : 𝕜, 0 < c ∧ ∃ y ∈ s, c • y = x := by
+  simp only [Convex.toCone, ConvexCone.mem_mk, mem_iUnion, mem_smul_set, eq_comm, exists_prop]
+
+include hs in
+theorem Convex.mem_toCone' : x ∈ hs.toCone s ↔ ∃ c : 𝕜, 0 < c ∧ c • x ∈ s := by
+  refine hs.mem_toCone.trans ⟨?_, ?_⟩
+  · rintro ⟨c, hc, y, hy, rfl⟩
+    exact ⟨c⁻¹, inv_pos.2 hc, by rwa [smul_smul, inv_mul_cancel₀ hc.ne', one_smul]⟩
+  · rintro ⟨c, hc, hcx⟩
+    exact ⟨c⁻¹, inv_pos.2 hc, _, hcx, by rw [smul_smul, inv_mul_cancel₀ hc.ne', one_smul]⟩
+
+include hs in
+theorem Convex.subset_toCone : s ⊆ hs.toCone s := fun x hx =>
+  hs.mem_toCone'.2 ⟨1, zero_lt_one, by rwa [one_smul]⟩
+
+include hs in
+/-- `hs.toCone s` is the least cone that includes `s`. -/
+theorem Convex.toCone_isLeast : IsLeast { t : ConvexCone 𝕜 M | s ⊆ t } (hs.toCone s) := by
+  refine ⟨hs.subset_toCone, fun t ht x hx => ?_⟩
+  rcases hs.mem_toCone.1 hx with ⟨c, hc, y, hy, rfl⟩
+  exact t.smul_mem hc (ht hy)
+
+include hs in
+theorem Convex.toCone_eq_sInf : hs.toCone s = sInf { t : ConvexCone 𝕜 M | s ⊆ t } :=
+  hs.toCone_isLeast.isGLB.sInf_eq.symm
+
+end ToConeCompat
+
+/-
 Corollary 6.8.1.
 Let C ⊆ E be a nonempty convex set, and define the cone
 K = cone{ (1, x) | x ∈ C } in ℝ × E.
@@ -1859,8 +1906,7 @@ theorem mem_intrinsicInterior_prod_convexCone_iff {C : Set E}
   have hCy : ∀ y, Cy y = {z | (y, z) ∈ K} := fun y => by simp [Cy]
   have hCyt : ∀ t > 0, Cy t = t • C := fun t ht => by
     ext z; simp [Cy, hK, Convex.mem_toCone]
-    exact ⟨fun ⟨c, hc, ⟨w, hw⟩⟩ => ⟨w, hw.1, hw.2.1 ▸ hw.2.2⟩,
-           fun ⟨w, hw⟩ => ⟨t, ht, w, hw.1, rfl, hw.2⟩⟩
+    exact ⟨fun ⟨_, w, hw1, hw2⟩ => ⟨w, hw1, hw2⟩, fun ⟨w, hw1, hw2⟩ => ⟨ht, w, hw1, hw2⟩⟩
   have hD : Set.Ioi 0 = {y | (Cy y).Nonempty} := by
     ext t; simp [Cy]; constructor
     · intro h; simp [Cy] at hCyt; exact hCyt t h ▸ hn.smul_set
@@ -1883,12 +1929,13 @@ def ConvexCone.addPoint {R : Type u_2} {M : Type u_4} [Semiring R] [PartialOrder
     simp [C.add_mem' ha hb]
   zero_mem':= by simp
   smul_mem' := by
-    simp; intro a ha x hx
+    simp; rintro ⟨a, ha⟩ x hx
+    change a • x = 0 ∨ a • x ∈ C.carrier
     rcases le_iff_eq_or_lt.mp ha with ha | ha
     · simp [← ha]
     simp [C.smul_mem' ha hx]
 
-theorem ConvexCone.mem_toCone_addPoint {𝕜} {M} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
+theorem ConvexCone.mem_toCone_addPoint {𝕜 : Type*} {M : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
   [AddCommGroup M] [Module 𝕜 M] {s : Set M} (hs : Convex 𝕜 s) (hne : s.Nonempty) {x : M} :
   x ∈ (Convex.toCone s hs).addPoint ↔ ∃ c : 𝕜, 0 ≤ c ∧ ∃ y ∈ s, c • y = x := by
     constructor
@@ -1989,15 +2036,14 @@ theorem mem_intrinsicInterior_prod_convexCone_iff' {C : Set E}
   have hCy : ∀ y, Cy y = {z | (y, z) ∈ K} := fun y => by simp [Cy]
   have hCyt : ∀ t ≥ 0, Cy t = t • C := fun t ht => by
     ext z; simp [Cy, hK]; rw [Convex.mem_toCone_Point]; simp
-    exact ⟨fun ⟨c, hc, ⟨w, hw⟩⟩ => ⟨w, hw.1, hw.2.1 ▸ hw.2.2⟩,
-           fun ⟨w, hw⟩ => ⟨t, ht, w, hw.1, rfl, hw.2⟩⟩
+    exact ⟨fun ⟨_, w, hw1, hw2⟩ => ⟨w, hw1, hw2⟩, fun ⟨w, hw1, hw2⟩ => ⟨ht, w, hw1, hw2⟩⟩
     apply hne
   have hD : Set.Ici 0 = {y | (Cy y).Nonempty} := by
     ext t; simp [Cy]; constructor
     · intro h; simp [Cy] at hCyt; exact hCyt t h ▸ hn.smul_set
     · rw [hK, Set.nonempty_def];
       simp; intro x; rw [Convex.mem_toCone_Point _ hne]; simp;
-      intro s hs _ _ hst _; simp_rw [← hst, hs]
+      intro h _ _ _; exact h
   ext ⟨k, z⟩;
   rw [mem_intrinsicInterior_prod_iff K.convex Cy hCy hD k z]
   have : Ici (0:ℝ) = closure (Ioi 0) := by
@@ -2012,7 +2058,7 @@ end Thm_6_8
 
 section Thm_6_9
 
-lemma Convex.convexCone_union {𝕜 M} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
+lemma Convex.convexCone_union {𝕜 : Type*} {M : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
     [AddCommGroup M] [Module 𝕜 M] (a b : ConvexCone 𝕜 M)
     (ha : a.Pointed) (hb : b.Pointed) (hnea : (a : Set M).Nonempty) (hneb : (b : Set M).Nonempty) :
     a + b = convexHull 𝕜 (a ∪ b : Set M) := by
@@ -2057,7 +2103,7 @@ lemma mem_of_convexHull {𝕜} {M} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrde
     [AddCommGroup M] [Module 𝕜 M] (s : Set M) {x} (hx : x ∈ s) :
     x ∈ convexHull 𝕜 s := mem_convexHull_iff.mpr fun _ a _ ↦ a hx
 
-def Convex.smul_mem_mk_ConvexCone {𝕜} {M} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
+def Convex.smul_mem_mk_ConvexCone {𝕜 : Type*} {M : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
     [AddCommGroup M] [Module 𝕜 M] (s : Set M) (hs : Convex 𝕜 s)
     (h₁ : ∀ ⦃c : 𝕜⦄, 0 < c → ∀ ⦃x : M⦄, x ∈ s → c • x ∈ s) : ConvexCone 𝕜 M :=
     ConvexCone.mk s h₁ (fun y hy z hz => by
@@ -2198,8 +2244,11 @@ theorem intrinsicInterior_convexHull_iUnion_eq {ι : Type} [Fintype ι] (C : ι 
       _ = ⋃ s ∈ ({fun i => 1} : Set (ι → ℝ)), ∑ i, s i • intrinsicInterior ℝ (C i) := by
         simp; rw [Fintype.sum_eq_single i₀ (fun x a ↦ False.elim (a (hi₀ x)))]
       _ = _ := by
-        congr!; refine Set.ext fun l => ⟨fun h => by simp at h; simpa [h], fun ⟨_, h⟩ => ?_⟩
+        congr!; rename_i l
+        change l ∈ ({fun i => 1} : Set (ι → ℝ)) ↔ _
+        refine ⟨fun h => by simp at h; simpa [h], fun ⟨_, h⟩ => ?_⟩
         rw [Fintype.sum_eq_single i₀ (fun x a ↦ False.elim (a (hi₀ x)))] at h
+        rw [mem_singleton_iff]
         ext i; apply hi₀ i ▸ h
     · obtain ⟨i₀⟩ := Fintype.card_pos_iff.1 (Nat.lt_of_sub_eq_succ hι)
       let ι' := {i // i ≠ i₀}
@@ -2242,11 +2291,11 @@ theorem intrinsicInterior_convexHull_iUnion_eq {ι : Type} [Fintype ι] (C : ι 
               · congr!; simp
               · congr! <;> simp
             · simp [natCast_card_filter, one_mul]
-          · rcases hxy with ⟨z, ⟨z₀, hz₀1, hz₀2⟩, hxyz⟩
-            simp at hz₀2
+          · rcases hxy with ⟨z₀, ⟨hz₀a, hz₀b⟩, hxyz⟩
+            have hz₀1 : z₀ ∈ intrinsicInterior ℝ (C i₀) := ⟨⟨z₀, hz₀a⟩, hz₀b, rfl⟩
             have := add_mem_add (smul_mem_smul_set (a := m) hy₀')
                                 (smul_mem_smul_set (a := n) hz₀1)
-            rw [smul_sum, hyy₀, hz₀2, hxyz] at this
+            rw [smul_sum, hyy₀, hxyz] at this
             convert this; simp [ι']; rw [sum_dite, add_comm]
             rw [Fintype.sum_congr (fun i => m • l i • intrinsicInterior ℝ (C i))
                   (fun i => (m • l i) • intrinsicInterior ℝ (C i)) (fun i => by simp [smul_smul])]

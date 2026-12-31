@@ -3,15 +3,7 @@ Copyright (c) 2024 Zichen Wang. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Zichen Wang
 -/
-import Mathlib.Topology.EMetricSpace.Lipschitz
-import Mathlib.Analysis.Normed.Module.Convex
-import Mathlib.Analysis.Normed.Group.Basic
-import Mathlib.Analysis.InnerProductSpace.Basic
-import Mathlib.Topology.MetricSpace.Sequences
-import Mathlib.Analysis.Convex.Caratheodory
-import Mathlib.Analysis.Normed.Lp.PiLp
-import Mathlib.Topology.Algebra.Module.FiniteDimension
-import Mathlib.Analysis.InnerProductSpace.PiL2
+import Mathlib
 import Reaslib.Optlib.Function.L1Space
 
 /-!
@@ -140,13 +132,11 @@ lemma Lipschitz_of_Bounded [T0Space X] (hf : ConvexOn ℝ (ball x₀ r) f)
     norm_num
     apply abs_nonneg
     apply le_of_lt hε.1
-  use ⟨K , K_pos⟩
-  dsimp [LipschitzOnWith]
+  refine ⟨Real.toNNReal K, ?_⟩
   intro x hx y hy
   --type conversion
   rw[edist_dist,edist_dist]
-  rw[ENNReal.coe_nnreal_eq]
-  simp only [NNReal.coe_mk]
+  change _ ≤ ENNReal.ofReal K * _
   rw[← ENNReal.ofReal_mul K_pos]
   rw[ENNReal.ofReal_le_ofReal_iff (mul_nonneg K_pos dist_nonneg)]
   --type conversion
@@ -512,7 +502,7 @@ lemma LocallyUpperBounded (hs_convex : Convex ℝ s) (hs_isopen : IsOpen s)
               ≤ w a * f a + (1 - w a) * f (∑ i ∈ t, w' i • i) := by
                 convert hf.2 mem_a sum_in_hull wa_pos (le_of_lt wt_pos) (by ring) using 2
             _ ≤ w a * f a + (1 - w a) * (∑ i ∈ t, w' i * f i) :=
-                add_le_add_left (mul_le_mul_of_nonneg_left IH' (le_of_lt wt_pos)) _
+                add_le_add_right (mul_le_mul_of_nonneg_left IH' (le_of_lt wt_pos)) _
             _ = w a * f a + ∑ i ∈ t, w i * f i := by
                 congr 1; rw [Finset.mul_sum]; congr 1
                 funext i; simp only [w']; field_simp

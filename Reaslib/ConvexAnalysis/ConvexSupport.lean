@@ -1,16 +1,4 @@
-import Mathlib.Order.LiminfLimsup
-import Mathlib.Analysis.InnerProductSpace.ProdL2
-import Mathlib.Topology.Defs.Filter
-import Mathlib.Data.EReal.Basic
-import Mathlib.Analysis.Normed.Lp.ProdLp
-import Mathlib.Data.PFun
-import Mathlib.Data.Set.Card
-import Mathlib.Analysis.Convex.Intrinsic
-import Mathlib.Analysis.NormedSpace.HahnBanach.Separation
-import Mathlib.Analysis.Normed.Operator.BanachSteinhaus
-import Mathlib.Topology.Algebra.Module.LinearMap
-import Mathlib.Analysis.InnerProductSpace.Adjoint
-import Mathlib.Topology.Defs.Induced
+import Mathlib
 import Reaslib.ConvexAnalysis.AffineMinorant
 import Reaslib.ConvexAnalysis.ConvexConjugate
 import Reaslib.ConvexAnalysis.ConvexIndicator
@@ -69,20 +57,20 @@ lemma convex_support_eq_sup_of_inner_product (u : α) {s : Set α} :
   unfold convex_support convex_conjugate
   let g (x_1 : α) := ⟪x_1, u⟫.toEReal - s.convex_indicator x_1
   simp
-  rw [iSup_split g s]
-  have : ⨆ x_1, ⨆ (_ : ¬s x_1), ⟪x_1, u⟫.toEReal - s.convex_indicator x_1= ⊥ := by
+  rw [iSup_split g (· ∈ s)]
+  have : ⨆ x_1, ⨆ (_ : ¬ x_1 ∈ s), ⟪x_1, u⟫.toEReal - s.convex_indicator x_1= ⊥ := by
     refine iSup₂_eq_bot.mpr ?_
     intro x hx
     simp [convex_indicator]
-    split_ifs with h₁; simp; exact hx h₁; rfl
+    split_ifs with h₁ <;> first | exact absurd h₁ hx | rfl | simp
   rw [this, sup_bot_eq]
-  have : ⨆ x_1, ⨆ (_ : s x_1), ⟪x_1, u⟫.toEReal - s.convex_indicator x_1
-      = ⨆ x_1, ⨆ (_ : s x_1), ⟪x_1, u⟫.toEReal := by
+  have : ⨆ x_1, ⨆ (_ : x_1 ∈ s), ⟪x_1, u⟫.toEReal - s.convex_indicator x_1
+      = ⨆ x_1, ⨆ (_ : x_1 ∈ s), ⟪x_1, u⟫.toEReal := by
     simp [convex_indicator]
     refine Eq.symm (biSup_congr ?_)
     intro i hi
-    split_ifs with h₁; simp; exact False.elim (h₁ hi)
-  rw [this, iSup_subtype']; rfl
+    split_ifs with h₁ <;> first | simp | exact False.elim (h₁ hi)
+  rw [this, iSup_subtype']
 
 -- Symmetry of the supremum over the inner product
 omit [CompleteSpace α] in
@@ -244,7 +232,7 @@ theorem convex_support_congr_iff (s t : Set E)
   exact fun a ↦ set_inclusion_convex_support_eq t s hscv hscl a (fun x => (h x).symm)
 
 -- The support function of a nonempty set is a proper function.
-instance convex_support_is_proper_of_nonempty {s : Set E} (hs : s.Nonempty) :
+theorem convex_support_is_proper_of_nonempty {s : Set E} (hs : s.Nonempty) :
     ProperFunction univ s.convex_support where
   uninfinity := by
     intro x _
@@ -319,7 +307,7 @@ lemma convex_conjugate_eq_bot {f : E → EReal}
   specialize h x; by_contra hx1
   push_neg at hx1
   by_cases hx2 : f x = ⊥
-  · simp [hx2] at h;
+  · rw [hx2, EReal.coe_sub_bot] at h; simp at h
   push_neg at hx2
   lift f x to ℝ with fx;
   · exact ⟨hx1, hx2⟩

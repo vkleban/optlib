@@ -63,11 +63,8 @@ theorem Nesterov_second_convergence (minφ : IsMinOn (f + h) Set.univ xm) :
       rw [mul_div, mul_comm, ← mul_div, div_self, mul_one]
       linarith [(alg.γbound k).1]
     linarith [(alg.γbound k).1]
-    apply ConvexOn.smul
-    apply div_nonneg
-    linarith [(alg.tbound k).1]
-    linarith [(alg.γbound k).1]
-    exact alg.convh
+    exact ConvexOn.smul (div_nonneg (le_of_lt (alg.tbound k).1)
+      (le_of_lt (alg.γbound k).1)) alg.convh
   have hieq1 : ∀ w : E, ∀ k : ℕ+, (alg.t k) * h w ≥ (alg.t k) * h (alg.y k) + ⟪alg.γ k •
       (alg.y (k - 1) - alg.y k) - alg.t k • (f' (alg.z k)), w - (alg.y k)⟫ := by
     intro w k
@@ -91,8 +88,7 @@ theorem Nesterov_second_convergence (minφ : IsMinOn (f + h) Set.univ xm) :
         apply lt_iff_le_and_ne.mpr
         constructor
         · linarith [(alg.γbound k).2]
-        · contrapose eq1
-          push_neg at *
+        · contrapose! eq1
           linarith [eq1]
       specialize fall mem1 mem2 pos ((alg.γbound k).1) (by linarith)
       rw [← (alg.update3 k)] at fall
@@ -196,8 +192,7 @@ theorem Nesterov_second_convergence (minφ : IsMinOn (f + h) Set.univ xm) :
             apply lt_iff_le_and_ne.mpr
             constructor
             · linarith [(alg.γbound k).2]
-            · contrapose eq1
-              push_neg at *
+            · contrapose! eq1
               linarith [eq1]
           apply (mul_le_mul_iff_right₀ pos).mpr
           apply Convex_first_order_condition' (alg.h₁ (alg.z k)) alg.convf

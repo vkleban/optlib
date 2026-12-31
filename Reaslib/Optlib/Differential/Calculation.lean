@@ -3,10 +3,7 @@ Copyright (c) 2023 Chenyi Li. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Chenyi Li, Ziyu Wang, Zaiwen Wen
 -/
-import Mathlib.Analysis.Calculus.FDeriv.Mul
-import Mathlib.Analysis.Calculus.FDeriv.Add
-import Mathlib.Analysis.Calculus.Deriv.Comp
-import Mathlib.Analysis.Calculus.Gradient.Basic
+import Mathlib
 /-!
 # Gradient
 
@@ -50,7 +47,8 @@ theorem HasGradientAtFilter.comp
   have eq : (starRingEnd 𝕜) g' • (toDual 𝕜 F) f' =
     (toDual 𝕜 F) (g' • f') := by rw [map_smulₛₗ]
   rw [HasGradientAtFilter, ← eq]
-  exact hg.hasDerivAtFilter.comp_hasFDerivAtFilter x hf hL
+  exact hg.hasDerivAtFilter.comp_hasFDerivAtFilter hf
+    (hL.prodMap (tendsto_pure_pure f x))
 
 theorem HasGradientWithinAt.comp
     (hg : HasGradientWithinAt g g' t (f x)) (hf : HasGradientWithinAt f f' s x)

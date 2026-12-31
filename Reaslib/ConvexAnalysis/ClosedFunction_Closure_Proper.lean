@@ -1,6 +1,4 @@
-import Mathlib.Topology.Defs.Basic
-import Mathlib.Topology.Maps.Basic
-import Mathlib.Topology.MetricSpace.Isometry
+import Mathlib
 import Reaslib.ConvexAnalysis.ClosedFunction_Closure
 
 open Filter Set Topology Function Module EReal Inner
@@ -233,7 +231,7 @@ theorem clf_improper_have_no_finite_point (f : E → EReal)
     -- exact
 
 theorem inter_nonempty [FiniteDimensional ℝ E] [FiniteDimensional ℝ F]
-    (C : Set (WithLp 2 (E × F))) (hc : Convex ℝ C) :
+    (C : Set (E × F)) (hc : Convex ℝ C) :
     ∀ y ∈ intrinsicInterior ℝ (D C), {(y, z) | z : F} ∩ intrinsicInterior ℝ C ≠ ∅ := by
   sorry
   -- rw [D_eq_projection,
@@ -266,9 +264,9 @@ lemma affine_set_ri_eq_self [FiniteDimensional ℝ E] (M : Set E)
   (hp : affineSpan ℝ M = M) (he : M.Nonempty) :
     intrinsicInterior ℝ M = M := by sorry
 
-def MM (x : E) : AffineSubspace ℝ (WithLp 2 (E × ℝ)) where
+def MM (x : E) : AffineSubspace ℝ (E × ℝ) where
   carrier := Set.prod {x} univ
-  smul_vsub_vadd_mem := by
+  smul_vsub_vadd_mem' := by
     refine fun c {p₁ p₂ p₃} a a_1 a_2 ↦ ?_
     simp at *
     sorry
@@ -325,7 +323,7 @@ theorem univ_convex_closure_intrinsicInterior [FiniteDimensional ℝ E]
     exact le_coe_toReal hclf_top
   -- rw [← h3] at xα_in
   have : f x ≤ f.closure univ x := by
-    simp [h4] at xα_in
+    rw [h4] at xα_in
     have hxa : (x, α) ∈ Epi f univ := sorry
     simp [Epi] at hxa
     by_cases hhhh : f.closure univ x = ⊥

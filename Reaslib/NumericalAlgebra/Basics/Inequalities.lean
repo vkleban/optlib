@@ -1,19 +1,8 @@
-import Mathlib.Analysis.Matrix
-import Mathlib.LinearAlgebra.UnitaryGroup
+import Mathlib
 import Reaslib.NumericalAlgebra.Defs
-import Mathlib.Logic.Nontrivial.Basic
 import Reaslib.NumericalAlgebra.Direct.SVD
-import Mathlib.LinearAlgebra.Matrix.Trace
-import Mathlib.Tactic
-import Mathlib.Analysis.InnerProductSpace.Basic
-import Mathlib.Analysis.InnerProductSpace.PiL2
 import Reaslib.NumericalAlgebra.Basics.Norms
 import Reaslib.NumericalAlgebra.Basics.Orthogonality
-import Mathlib.LinearAlgebra.FiniteDimensional.Defs
-import Mathlib.Analysis.Convex.DoublyStochasticMatrix
-import Mathlib.Analysis.Convex.Birkhoff
-import Mathlib.Algebra.Module.LinearMap.Defs
-import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 
 set_option linter.unusedSectionVars false
 
@@ -22,7 +11,7 @@ namespace  Matrix
 section von_neumann
 
 namespace von_neumann
-open FiniteDimensional LinearMap Module
+open FiniteDimensional LinearMap _root_.Module
 
 /-
 The final goal of this section is to prove the `von Neumann trace inequality`:
@@ -233,7 +222,7 @@ lemma DoublySubStochastic_improvement {A : Matrix n n ℝ} (hA : DoublySubStocha
           _ = Fintype.card n := by simp
       have total_sum_le : ∑ i ,∑ j, A i j ≤ Fintype.card n := by
         calc
-          ∑ i ,∑ j, A i j = ∑ i, ∑ j, A i j := by rw [Finset.sum_comm]
+          ∑ i ,∑ j, A i j = ∑ i, ∑ j, A i j := rfl
           _ ≤ ∑ i, 1 := Finset.sum_le_sum fun i _ => hA_row_sum i
           _ = Fintype.card n := by simp
       have h_eq : ∑ i ,∑ j, A i j = Fintype.card n := by
@@ -301,8 +290,7 @@ lemma DoublySubStochastic_improvement {A : Matrix n n ℝ} (hA : DoublySubStocha
           have h3 : ∑ j, C x j ≤ 1 := by
             linarith [h0, h2]
           exact h3
-        · dsimp [C]
-          simp [h]
+        · simp [h]
           exact hA_row_sum x
       · -- prove that all column sums of C are less than or equal to 1
         intro y
@@ -332,8 +320,7 @@ lemma DoublySubStochastic_improvement {A : Matrix n n ℝ} (hA : DoublySubStocha
           have h3 : ∑ i, C i y ≤ 1 := by
             linarith [h0, h2]
           exact h3
-        · dsimp [C]
-          simp [h]
+        · simp [h]
           exact hA_col_sum y
     -- prove that A i j ≤ C i j for all i, j
     have hAC_le : ∀ x y, A x y ≤ C x y := by
@@ -566,12 +553,12 @@ lemma DoublySubStochastic_improvement {A : Matrix n n ℝ} (hA : DoublySubStocha
        by_contra! H
        have total_sum_ge : ∑ i ,∑ j, A i j ≥ Fintype.card n := by
           calc
-            ∑ i ,∑ j, A i j = ∑ i, ∑ j, A i j := by rw [Finset.sum_comm]
+            ∑ i ,∑ j, A i j = ∑ i, ∑ j, A i j := rfl
             _ ≥ ∑ j, 1 := Finset.sum_le_sum fun j _ => H j
             _ = Fintype.card n := by simp
        have total_sum_le : ∑ i ,∑ j, A i j ≤ Fintype.card n := by
           calc
-            ∑ i ,∑ j, A i j = ∑ i, ∑ j, A i j := by rw [Finset.sum_comm]
+            ∑ i ,∑ j, A i j = ∑ i, ∑ j, A i j := rfl
             _ ≤ ∑ i, 1 := Finset.sum_le_sum fun i _ => hA_row_sum i
             _ = Fintype.card n := by simp
        have h_eq : ∑ i ,∑ j, A i j = Fintype.card n := by
@@ -670,8 +657,7 @@ lemma DoublySubStochastic_improvement {A : Matrix n n ℝ} (hA : DoublySubStocha
           have h3 : ∑ i, C i y ≤ 1 := by
             linarith [h0, h2]
           exact h3
-        · dsimp [C]
-          simp [h]
+        · simp [h]
           exact hA_col_sum y
     -- prove that A i j ≤ C i j for all i, j
     have hAC_le : ∀ x y, A x y ≤ C x y := by
@@ -991,8 +977,8 @@ lemma rearrangement_ineq_antitone {n : Type*} [Fintype n] [LinearOrder n] (a b :
 -/
 lemma cauchy_schwarz_real {n : ℕ} (u v : Fin n → ℝ) :
     ‖ ∑ i : Fin n, u i * v i‖  ≤ √(∑ i : Fin n, ‖ u i‖  ^ 2) * √(∑ i : Fin n, ‖ v i‖ ^ 2) := by
-  let u' : PiLp 2 (fun _ : Fin n => ℝ) := u
-  let v' : PiLp 2 (fun _ : Fin n => ℝ) := v
+  let u' : PiLp 2 (fun _ : Fin n => ℝ) := WithLp.toLp 2 u
+  let v' : PiLp 2 (fun _ : Fin n => ℝ) := WithLp.toLp 2 v
   have h : ‖⟪u', v'⟫‖ ≤ ‖u'‖ * ‖v'‖ := norm_inner_le_norm u' v'
   have inner_eq : ⟪u', v'⟫ = ∑ i, ⟪u' i, v' i⟫ := PiLp.inner_apply u' v'
   have scalar_inner : ∀ i, ⟪u' i, v' i⟫ = (u i) * v i := by

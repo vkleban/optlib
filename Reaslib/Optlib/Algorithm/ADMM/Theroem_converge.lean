@@ -1,5 +1,5 @@
 import Reaslib.Optlib.Function.Proximal
-import Mathlib.Topology.MetricSpace.Sequences
+import Mathlib
 import Reaslib.Optlib.Algorithm.ADMM.Lemma
 import Reaslib.Optlib.Algorithm.ADMM.Scheme
 import Reaslib.Optlib.Convex.ImageSubgradientClosed
@@ -9,9 +9,9 @@ noncomputable section
 open Set InnerProductSpace Topology Filter Bornology Metric Real
 
 variable {E₁ E₂ F : Type*}
-[NormedAddCommGroup E₁] [InnerProductSpace ℝ E₁] [FiniteDimensional ℝ E₁]
-[NormedAddCommGroup E₂] [InnerProductSpace ℝ E₂] [FiniteDimensional ℝ E₂]
-[NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
+    [NormedAddCommGroup E₁] [InnerProductSpace ℝ E₁] [FiniteDimensional ℝ E₁]
+    [NormedAddCommGroup E₂] [InnerProductSpace ℝ E₂] [FiniteDimensional ℝ E₂]
+    [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
 
 variable (admm : ADMM E₁ E₂ F)
 -- variable(fullrank₁ : Function.Injective admm.A₁)(fullrank₂ : Function.Injective admm.A₂)
@@ -343,7 +343,7 @@ lemma A₂e₂_isBounded' [Setting E₁ E₂ F admm admm_kkt] :
 
    have h6: dist (A₂ (e₂ n)) 0 < √ (r_Φ / ρ) := by
       rw[← sub_zero (A₂ (e₂ n))] at h5
-      rw[SeminormedAddGroup.dist_eq (A₂ (e₂ n)) 0]
+      rw [dist_eq_norm]
       exact h5
 
    rw [← hr] at h6
@@ -479,7 +479,7 @@ lemma A₁e₁_A₂e₂_isBounded' [Setting E₁ E₂ F admm admm_kkt] :
    have h6: dist (A₁ (e₁ n) + A₂ (e₂ n)) 0 < r := by
       have h_n' := h_n n
       rw[← sub_zero (A₁ (e₁ n) + A₂ (e₂ n))] at h_n'
-      rw[SeminormedAddGroup.dist_eq (A₁ (e₁ n) + A₂ (e₂ n)) 0]
+      rw [dist_eq_norm]
       exact h_n'
 
    rw [← Metric.mem_ball] at h6; simp; simp at h6
@@ -531,7 +531,7 @@ lemma A₁e₁_isBounded' [Setting E₁ E₂ F admm admm_kkt] :
 
    have h_dist : dist (A₁ (e₁ n)) 0 < r := by
       rw[← sub_zero (A₁ (e₁ n))] at h_norm
-      rw[SeminormedAddGroup.dist_eq (A₁ (e₁ n)) 0]
+      rw [dist_eq_norm]
       exact h_norm
 
    rw [← Metric.mem_ball] at h_dist
@@ -778,19 +778,9 @@ lemma Φ_isSummable [Setting E₁ E₂ F admm admm_kkt] :
    · exact hn
 
 theorem summable_of_nonneg_of_le {β : Type*} {f : β → ℝ} {g : β → ℝ}
-(hg : ∀ (n : β), 0 ≤ g n) (hgf : ∀ (n : β), g n ≤ f n) (hf : Summable f) :
+    (hg : ∀ (n : β), 0 ≤ g n) (hgf : ∀ (n : β), g n ≤ f n) (hf : Summable f) :
 Summable g:=by
-  rw[← NNReal.summable_mk]
-  · have f_ge_zero :∀ (n : β), 0 ≤ f n := by
-      intro n
-      apply le_trans (hg n) (hgf n)
-    have :∀ (n : β), (⟨g n, hg n⟩ : NNReal) ≤ ⟨f n , f_ge_zero n⟩ := by
-      simp only [Subtype.mk_le_mk]
-      apply hgf
-    apply NNReal.summable_of_le this
-    rw[← NNReal.summable_coe]
-    apply hf
-  · exact fun n ↦ hg n
+  exact Summable.of_nonneg_of_le hg hgf hf
 
 lemma Φ_inequ₁ [Setting E₁ E₂ F admm admm_kkt] (m : ℕ+) :
       (min 1 (1 + 1 / τ - τ )) * ρ * ‖A₁ (e₁ (m+1)) + A₂ (e₂ (m+1))‖ ^ 2 ≤ Φ m - Φ (m + 1) := by

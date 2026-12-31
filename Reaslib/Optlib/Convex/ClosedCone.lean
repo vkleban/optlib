@@ -109,13 +109,16 @@ lemma closed_conic_idp (s : Finset ℕ) (V : s → (EuclideanSpace ℝ (Fin n)))
   simp [cone']
   let M : Matrix s (Fin n) ℝ := fun i ↦ V i
   let f := fun x : s → ℝ ↦ Finset.sum univ (fun i => x i • V i)
-  let F := Matrix.mulVecLin Mᵀ
+  let e : (Fin n → ℝ) ≃L[ℝ] EuclideanSpace ℝ (Fin n) := (EuclideanSpace.equiv (Fin n) ℝ).symm
+  let F : (s → ℝ) →ₗ[ℝ] EuclideanSpace ℝ (Fin n) := e.toLinearMap ∘ₗ Matrix.mulVecLin Mᵀ
   have eq2 : f = F := by
-      simp [F]; ext x j; simp; apply Finset.sum_apply
+      ext x j
+      simp [f, F, e, M, Matrix.mulVec, dotProduct, mul_comm]
+      rfl
   suffices IsClosed (f '' (quadrant' s)) by exact this
   rw [eq2]
   have iscF : Continuous f := by
-    simp [f]; apply continuous_finset_sum
+    simp [f]; apply continuous_finsetSum
     intro i _
     let fi := fun x : s → ℝ ↦ x i • V i
     let g := fun x : s → ℝ ↦ x i
@@ -123,20 +126,16 @@ lemma closed_conic_idp (s : Finset ℕ) (V : s → (EuclideanSpace ℝ (Fin n)))
     have : fi = h ∘ g := by rfl
     suffices Continuous (h ∘ g) by exact this
     apply Continuous.comp
-    · let h₁ := fun z : ℝ ↦ z
-      let h₂ := fun _ : ℝ ↦ V i
-      have eq3: h = fun z : ℝ ↦ (h₁ z) • (h₂ z) := by rfl
-      rw [eq3]; apply Continuous.smul
-      · simp [h₁]; apply continuous_id'
-      · simp [h₂]; apply continuous_const
+    · exact continuous_id.smul continuous_const
     · simp [g]; apply continuous_apply
   rw [eq2] at iscF
   have isclosed : IsClosedMap F := by
     have injF : Function.Injective F := by
-      simp only [F]
-      suffices Function.Injective Mᵀ.mulVec by exact this
-      rw [Matrix.mulVec_injective_iff]; simp
-      apply idp
+      have h1 : Function.Injective Mᵀ.mulVec := by
+        rw [Matrix.mulVec_injective_iff]; simp
+        exact idp.map' (EuclideanSpace.equiv (Fin n) ℝ).toLinearMap
+          (LinearMap.ker_eq_bot.mpr (EuclideanSpace.equiv (Fin n) ℝ).injective)
+      exact e.injective.comp h1
     have closeEmbF: Topology.IsClosedEmbedding F := by
       apply LinearMap.isClosedEmbedding_of_injective
       rw [LinearMap.ker_eq_bot]

@@ -3,13 +3,7 @@ Copyright (c) 2024 Wanyi He. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Author: Wanyi He, Chenyi Li
 -/
-import Mathlib.Topology.MetricSpace.Basic
-import Mathlib.Topology.Basic
-import Mathlib.Order.Filter.Extr
-import Mathlib.Analysis.Calculus.Gradient.Basic
-import Mathlib.Analysis.Calculus.LineDeriv.Basic
-import Mathlib.Data.Real.Sign
-import Mathlib.Algebra.Order.GroupWithZero.Unbundled.Defs
+import Mathlib
 import Reaslib.Optlib.Convex.BanachSubgradient
 import Reaslib.Optlib.Convex.ConvexFunction
 
@@ -292,8 +286,7 @@ theorem SubderivWithinAt_eq_gradient {f'x : E} (hx : x ∈ interior s)
   have : Tendsto (fun (t : ℝ) => (f (x + t • v) - f x - ⟪g, t • v⟫) * ‖t • v‖⁻¹)
       (𝓝[>] 0) (𝓝 0) := by
     rw [Metric.tendsto_nhdsWithin_nhds]; intro ε εpos
-    unfold HasFDerivAt at h'
-    rw [hasFDerivAtFilter_iff_tendsto, Metric.tendsto_nhds_nhds] at h'
+    rw [hasFDerivAt_iff_tendsto, Metric.tendsto_nhds_nhds] at h'
     obtain ⟨δ, δpos, hδ⟩ := h' ε εpos
     use (δ * ‖v‖⁻¹)
     obtain pos := mul_pos δpos (inv_pos.mpr (norm_pos_iff.mpr vneq))
@@ -381,7 +374,7 @@ end equivalence
 section optimality_theory
 
 theorem HasSubgradientAt_zero_of_isMinOn (h : IsMinOn f univ x) : HasSubgradientAt f 0 x :=
-  fun y => le_of_le_of_eq' (h trivial) (by rw [inner_zero_left, add_zero])
+  fun y => by rw [inner_zero_left, add_zero]; exact h trivial
 
 theorem isMinOn_of_HasSubgradentAt_zero (h : HasSubgradientAt f 0 x) : IsMinOn f univ x := by
   intro y _; specialize h y
@@ -394,7 +387,7 @@ theorem HasSubgradientAt_zero_iff_isMinOn :
 
 theorem HasSubgradientWithinAt_zero_of_isMinOn (h : IsMinOn f s x) :
     HasSubgradientWithinAt f 0 s x :=
-  fun y ys => le_of_le_of_eq' (h ys) (by rw [inner_zero_left, add_zero])
+  fun y ys => by rw [inner_zero_left, add_zero]; exact h ys
 
 theorem isMinOn_of_HasSubgradentWithinAt_zero (h : HasSubgradientWithinAt f 0 s x) :
     IsMinOn f s x := by

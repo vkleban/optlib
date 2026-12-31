@@ -1,4 +1,4 @@
-import Mathlib.Topology.MetricSpace.Sequences
+import Mathlib
 import Reaslib.Optlib.Algorithm.ADMM.Scheme
 import Reaslib.Optlib.Algorithm.ADMM.Inv_bounded
 import Reaslib.Optlib.Convex.FiniteDimensionalConvexFunctionsLocallyLipschitz
@@ -11,9 +11,9 @@ open Set InnerProductSpace Topology Filter InnerProduct
 open scoped Pointwise
 
 variable {E₁ E₂ F : Type*}
-[NormedAddCommGroup E₁] [InnerProductSpace ℝ E₁] [FiniteDimensional ℝ E₁]
-[NormedAddCommGroup E₂] [InnerProductSpace ℝ E₂] [FiniteDimensional ℝ E₂]
-[NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
+    [NormedAddCommGroup E₁] [InnerProductSpace ℝ E₁] [FiniteDimensional ℝ E₁]
+    [NormedAddCommGroup E₂] [InnerProductSpace ℝ E₂] [FiniteDimensional ℝ E₂]
+    [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
 
 variable (admm : ADMM E₁ E₂ F)
 
@@ -890,11 +890,9 @@ lemma Φ_isdescending_eq1 [Setting E₁ E₂ F admm admm_kkt] :
    rw [smul_smul, mul_assoc]
    nth_rw 2 [← mul_assoc]
    have htau1 : τ⁻¹ * τ = 1:= by
-      refine inv_mul_cancel₀ ?h
-      linarith[admm.htau.1];
+      exact inv_mul_cancel₀ (ne_of_gt admm.htau.1)
    have hrho1 : ρ⁻¹ * ρ = 1:= by
-      refine inv_mul_cancel₀ ?h
-      linarith[admm.hrho];
+      exact inv_mul_cancel₀ (ne_of_gt admm.hrho)
    rw [htau1 , one_mul, hrho1, one_smul]
 
 -- book p.430 (8.6.42), second equality

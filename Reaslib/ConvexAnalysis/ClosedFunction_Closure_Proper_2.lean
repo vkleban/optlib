@@ -1,6 +1,4 @@
-import Mathlib.Topology.Defs.Basic
-import Mathlib.Topology.Maps.Basic
-import Mathlib.Topology.MetricSpace.Isometry
+import Mathlib
 import Reaslib.ConvexAnalysis.ClosedFunction_Closure
 import Reaslib.ConvexAnalysis.ClosedFunction_Closure_Proper
 import Reaslib.ConvexAnalysis.intrinsicInterior_Epigraph
@@ -21,16 +19,16 @@ lemma closure_le_liminf_affine [InnerProductSpace ℝ E] [ProperFunction univ f]
   let γ : ℝ → E := fun c => (1 - c) • x + c • y
   have hγ_cont : Continuous γ := by
     have h1 : Continuous fun c : ℝ => (1 - c) := by
-      simpa using (continuous_const.sub continuous_id)
+      exact (continuous_const.sub continuous_id)
     have h1' : Continuous fun c : ℝ => (1 - c) • x := h1.smul continuous_const
     have h2' : Continuous fun c : ℝ => c • y := continuous_id.smul continuous_const
-    simpa [γ] using h1'.add h2'
+    exact h1'.add h2'
   -- cl f is LSC on univ
   have h_lsc : LowerSemicontinuous (Function.closure f univ) :=
     univ_closure_semicontinuous_of_proper (E:=E) f
   -- composition is LSC
   have hcomp_lsc : LowerSemicontinuous (fun c : ℝ => Function.closure f univ (γ c)) :=
-    h_lsc.comp_continuous hγ_cont
+    LowerSemicontinuous.comp h_lsc hγ_cont
   -- γ 1 = y
   have hyγ : γ 1 = y := by simp [γ]
   -- (cl f) y ≤ liminf (cl f ∘ γ) (𝓝 1)
@@ -64,7 +62,7 @@ lemma limsup_affine_at_One {a b : ℝ} :
   -- Continuity (at 1)
   have hcont :
       ContinuousAt (fun c : ℝ => (1 - c) * a + c * b) 1 := by
-    simpa using
+    exact
       (((continuousAt_const.sub continuousAt_id).mul continuousAt_const).add
         (continuousAt_id.mul continuousAt_const))
   -- First get convergence from 𝓝 1

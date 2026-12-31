@@ -1,6 +1,5 @@
-import Mathlib.Analysis.CStarAlgebra.Matrix
+import Mathlib
 import Reaslib.NumericalAlgebra.Defs
-import Mathlib.Logic.Nontrivial.Basic
 import Reaslib.NumericalAlgebra.Direct.SVD
 
 namespace Matrix

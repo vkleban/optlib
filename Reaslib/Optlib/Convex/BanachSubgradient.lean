@@ -3,10 +3,7 @@ Copyright (c) 2023 Wanyi He. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Author: Wanyi He, Chenyi Li, Zichen Wang
 -/
-import Mathlib.Analysis.NormedSpace.HahnBanach.Separation
-import Mathlib.Analysis.Normed.Operator.Basic
-import Mathlib.LinearAlgebra.Dual.Lemmas
-import Mathlib.Analysis.Normed.Operator.Basic
+import Mathlib
 
 section
 
@@ -201,7 +198,8 @@ theorem Banach_SubderivWithinAt.Nonempty (hf : ConvexOn ℝ s f)
     let an : ℕ → E × ℝ := fun n => (a.1, f a.1 + 1 / (n + 1))
     have can2 : Tendsto (fun n => (an n).2) atTop (nhds (f a.1)) := by
       obtain hh := Tendsto.add
-        (tendsto_const_nhds) (tendsto_one_div_add_atTop_nhds_zero_nat)
+        (tendsto_const_nhds (x := f a.1) (f := (atTop : Filter ℕ)))
+        (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ))
       simp only [add_zero] at hh; exact hh
     have hxn : ∀ (n : ℕ), h' ((an n).1 - x) + f x ≤ (an n).2 := by
       intro n

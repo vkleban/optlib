@@ -1,20 +1,20 @@
 import Reaslib.Optlib.Function.Proximal
-import Mathlib.Topology.MetricSpace.Sequences
+import Mathlib
 
 noncomputable section
 
 open Set InnerProductSpace Topology Filter LinearMap ContinuousLinearMap InnerProduct Function
 variable {X Y : Type*}
-[NormedAddCommGroup X] [InnerProductSpace ℝ X]
-[NormedAddCommGroup Y] [InnerProductSpace ℝ Y]
-(A : X →L[ℝ] Y) (fullrank : Injective A)
+    [NormedAddCommGroup X] [InnerProductSpace ℝ X]
+    [NormedAddCommGroup Y] [InnerProductSpace ℝ Y]
+    (A : X →L[ℝ] Y) (fullrank : Injective A)
 
-lemma KerA_bot (fullrank : Injective A) : ker A = ⊥ := ker_eq_bot.2 fullrank
+lemma KerA_bot (fullrank : Injective A) : ker (A : X →ₗ[ℝ] Y) = ⊥ := ker_eq_bot.2 fullrank
 
 variable [CompleteSpace X] --[ProperSpace X] [FiniteDimensional ℝ X]
-[CompleteSpace Y] --[ProperSpace Y] [FiniteDimensional ℝ Y]
+    [CompleteSpace Y] --[ProperSpace Y] [FiniteDimensional ℝ Y]
 --byf
-lemma KerA_eq_KerA'A : ker A = ker (A†.comp A) := by
+lemma KerA_eq_KerA'A : ker (A : X →ₗ[ℝ] Y) = ker ((A†.comp A : X →L[ℝ] X) : X →ₗ[ℝ] X) := by
    ext x; constructor
    ·  simp; intro h; rw[h]; continuity
    ·  intro h; simp at h
@@ -24,7 +24,8 @@ lemma KerA_eq_KerA'A : ker A = ker (A†.comp A) := by
             _ = (0:ℝ) := by rw [h, inner_zero_right]
       apply inner_self_eq_zero.1 this
 
-lemma KerA'A_bot (fullrank : Injective A) : ker (A†.comp A) = ⊥ := by
+lemma KerA'A_bot (fullrank : Injective A) :
+      ker ((A†.comp A : X →L[ℝ] X) : X →ₗ[ℝ] X) = ⊥ := by
    rw[← KerA_eq_KerA'A]
    apply KerA_bot A fullrank
 

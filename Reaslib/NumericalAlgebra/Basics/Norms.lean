@@ -1,6 +1,5 @@
-import Mathlib.Analysis.CStarAlgebra.Matrix
+import Mathlib
 import Reaslib.NumericalAlgebra.Defs
-import Mathlib.Logic.Nontrivial.Basic
 import Reaslib.NumericalAlgebra.Direct.SVD
 
 namespace Matrix
@@ -14,9 +13,12 @@ variable {m n k : Type*} [Fintype m] [Fintype n] [Fintype k]
   [DecidableEq m] [DecidableEq n] [DecidableEq k]
 
 -- ℓ¹ ℓ² ℓ∞ vector norm
-local notation "‖" x "‖₁" => @Norm.norm (EuclideanSpace α _) (PiLp.instNorm 1 fun _ => α) x
-local notation "‖" x "‖₂" => @Norm.norm (EuclideanSpace α _) (PiLp.instNorm 2 fun _ => α) x
-local notation "‖" x "‖∞" => @Norm.norm (EuclideanSpace α _) (PiLp.instNorm ⊤ fun _ => α) x
+local notation "‖" x "‖₁" =>
+  @Norm.norm (PiLp 1 fun _ => α) (PiLp.instNorm 1 fun _ => α) (WithLp.toLp 1 fun i => x i)
+local notation "‖" x "‖₂" =>
+  @Norm.norm (PiLp 2 fun _ => α) (PiLp.instNorm 2 fun _ => α) (WithLp.toLp 2 fun i => x i)
+local notation "‖" x "‖∞" =>
+  @Norm.norm (PiLp ⊤ fun _ => α) (PiLp.instNorm ⊤ fun _ => α) (WithLp.toLp ⊤ fun i => x i)
 
 /-! ### 2-norm / spectral norm -/
 
@@ -25,12 +27,13 @@ theorem matrix2Norm_le_vec (A : Matrix m n α) (x : n → α) :
     ‖A.mulVec x‖₂ ≤ ‖A‖₂ * ‖x‖₂ := by
   by_cases hx : x = 0
   · rw [hx]
-    simp only [Matrix.mulVec_zero, norm_zero, MulZeroClass.mul_zero, le_refl]
+    simp [EuclideanSpace.norm_eq]
   · have h_norm_x_ne_zero : ‖x‖₂ ≠ 0 := by
-      exact norm_ne_zero_iff.mpr hx
+      exact norm_ne_zero_iff.mpr (fun h => hx (by simpa using congrArg WithLp.ofLp h))
     let c := ‖x‖₂
     let y := (c⁻¹) • x
     have h_norm_y : ‖y‖₂ = 1 := by
+      change ‖c⁻¹ • (WithLp.toLp 2 fun i => x i : EuclideanSpace α n)‖ = 1
       rw [norm_smul]
       rw [norm_inv, norm_norm]
       exact inv_mul_cancel₀ h_norm_x_ne_zero
@@ -44,6 +47,7 @@ theorem matrix2Norm_le_vec (A : Matrix m n α) (x : n → α) :
         _ = c • A.mulVec y := by exact mulVec_smul A c y
     have norm_mul : ‖A.mulVec x‖₂ = c * ‖A.mulVec y‖₂ := by
       rw [mul_vec_smul]
+      change ‖c • (WithLp.toLp 2 fun i => (A *ᵥ y) i : EuclideanSpace α m)‖ = _
       rw [norm_smul, norm_norm]
     have le_sup : ‖A.mulVec y‖₂ ≤ ‖A‖₂ := by
         calc
@@ -252,7 +256,7 @@ theorem norm2_le_sqrt_dim_norm_inf (x : EuclideanSpace α m) :
 theorem norm2_le_norm1 (x : EuclideanSpace α m) :
   ‖x‖₂ ≤ ‖x‖₁ := by
   have sum_norm_nonneg : 0 ≤ ∑ i, ‖x i‖ := Finset.sum_nonneg fun i _ => norm_nonneg _
-  simp [PiLp.norm_eq_of_L1 x]
+  simp only [PiLp.norm_eq_of_L1]
   rw [EuclideanSpace.norm_eq x]
   have h4 : ∑ i, ‖x i‖ ^ 2 ≤ (∑ i, ‖x i‖) ^ 2 := by
     calc
@@ -276,7 +280,7 @@ omit [DecidableEq m] in
 theorem norm1_le_sqrt_dim_norm2 (x : EuclideanSpace α m) :
   ‖x‖₁ ≤ Real.sqrt (Fintype.card m) * ‖x‖₂ := by
   have sum_norm_nonneg : 0 ≤ ∑ i, ‖x i‖ := Finset.sum_nonneg fun i _ => norm_nonneg _
-  simp [PiLp.norm_eq_of_L1 x]
+  simp only [PiLp.norm_eq_of_L1]
   rw [EuclideanSpace.norm_eq x]
   -- Applying the Cauchy-Schwarz inequality. We regard the vectors a =
   -- (‖x_i‖) and b = (1) as vectors in R^m.
@@ -308,7 +312,7 @@ theorem norm1_le_sqrt_dim_norm2 (x : EuclideanSpace α m) :
 theorem norm_inf_le_norm1 (x : EuclideanSpace α m) :
   ‖x‖∞ ≤ ‖x‖₁ := by
   rw [show ‖x‖∞ = ⨆ i, ‖x i‖ by exact rfl]
-  simp [PiLp.norm_eq_of_L1 x]
+  simp only [PiLp.norm_eq_of_L1]
   have h_le_sum : ∀ i, ‖x i‖ ≤ ∑ j, ‖x j‖ := by
     intro i
     exact Finset.single_le_sum (fun j _ => norm_nonneg (x j)) (Finset.mem_univ i)
@@ -332,7 +336,7 @@ theorem norm1_le_dim_norm_inf (x : EuclideanSpace α m) :
       rw [← hj]
       exact le_ciSup (f := fun k => ‖x k‖) (by simp) j
     exact le_ciSup bdd i
-  simp [PiLp.norm_eq_of_L1 x]
+  simp only [PiLp.norm_eq_of_L1]
   calc
     ∑ i, ‖x i‖ ≤ ∑ i, ‖x‖∞ := Finset.sum_le_sum fun i _ => h_le_inf i
     _ = (Fintype.card m : ℝ) * ‖x‖∞ := by

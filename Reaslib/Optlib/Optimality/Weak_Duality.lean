@@ -85,7 +85,7 @@ lemma dual_objective_eq_top_empty {p : Constrained_OptimizationProblem E τ σ}
   intro lambda1 lambda2; unfold dual_objective
   simp; intro x
   by_contra h
-  have : x ∉ p.domain := by exact of_eq_false (congrFun hp x)
+  have : x ∉ p.domain := by simp [hp]
   exact this h
 
 lemma objective_infimum_global_minimum {p : Constrained_OptimizationProblem E τ σ}
@@ -159,8 +159,7 @@ theorem weak_duality {p : Constrained_OptimizationProblem E τ σ}
 theorem weak_duality_aux {p : Constrained_OptimizationProblem E τ σ} (hp : (p.domain).Nonempty) :
     (p.dual_problem).sup_value ≤ p.inf_value := by
   unfold sup_value dual_problem; simp
-  intro b x lambda1 lambda2 hl hl2 hl3
-  rw [← hl3, ← hl2]
+  intro lambda1 lambda2 hl
   have : ((p.dual_objective lambda1 lambda2).toReal).toEReal
       = p.dual_objective lambda1 lambda2 := by
     apply EReal.coe_toReal

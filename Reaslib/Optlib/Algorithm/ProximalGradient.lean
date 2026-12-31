@@ -45,7 +45,7 @@ theorem proximal_gradient_method_converge : ∀ (k : ℕ+),
   have th : ContinuousOn (alg.t • h) univ := by
     apply ContinuousOn.const_smul alg.h₃ alg.t
   have th' : ConvexOn ℝ univ (alg.t • h) := by
-    apply ConvexOn.smul; linarith [alg.tpos]; apply alg.hconv
+    exact ConvexOn.smul (le_of_lt alg.tpos) alg.hconv
   let Gt := fun x ↦ (1 / alg.t) • (x - prox_point_c'  (alg.t • h)  (x - alg.t • f' x) th th')
   let φ := fun x ↦ f x + h x
   have hG : ∀ z : E, Gt z - f' z ∈ (SubderivAt h (z - alg.t • Gt z)) := by
@@ -75,7 +75,7 @@ theorem proximal_gradient_method_converge : ∀ (k : ℕ+),
       f (x - alg.t • Gt x) ≤
           f x - alg.t * inner ℝ (f' x) (Gt x) + alg.t ^ 2 * alg.L / 2 * ‖Gt x‖ ^ 2 := fieq1 x
       _ ≤ f x - alg.t * inner ℝ (f' x) (Gt x) + alg.t / 2 * ‖Gt x‖ ^ 2 := by
-        apply add_le_add_left
+        apply add_le_add_right
         apply mul_le_mul_of_nonneg_right
         apply div_le_div_of_nonneg_right _ (by norm_num)
         calc

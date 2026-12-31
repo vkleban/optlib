@@ -1,17 +1,4 @@
-import Mathlib.Topology.Algebra.AffineSubspace
-import Mathlib.Algebra.Module.Submodule.Defs
-import Mathlib.GroupTheory.GroupAction.Defs
-import Mathlib.Analysis.InnerProductSpace.Basic
-import Mathlib.Data.Set.Basic
-import Mathlib.LinearAlgebra.Dimension.Constructions
-import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Defs
-import Mathlib.Analysis.InnerProductSpace.PiL2
-import Mathlib.LinearAlgebra.AffineSpace.AffineMap
-import Mathlib.LinearAlgebra.AffineSpace.AffineEquiv
-import Mathlib.LinearAlgebra.FiniteDimensional.Basic
-import Mathlib.Analysis.Normed.Group.Basic
-import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
-import Mathlib.LinearAlgebra.Basis.Defs
+import Mathlib
 
 /-
 * Chapter 1 of [R. T. Rockafellar, *Convex Analysis*] [rockafellar1970].
@@ -40,7 +27,7 @@ lemma space_itself_is_affine : ∃ p : AffineSubspace ℝ E, p = (univ : Set E) 
 lemma singleton_is_affine {s : Set E} (hss : s = {x}) : ∃ p : AffineSubspace ℝ E, p = s := by
   use affineSpan ℝ {x}; ext y
   rw [AffineSubspace.mem_coe, mem_affineSpan_singleton]
-  exact Iff.symm (Eq.to_iff (congrFun hss y))
+  rw [hss, mem_singleton_iff]
 
 
 
@@ -129,7 +116,7 @@ theorem solution_space_of_linear_system_is_affine [Module ℝ E] (b : F) (A : E 
 ∃ (H : AffineSubspace ℝ E), H = { x | A x = b} := by
   let H : AffineSubspace ℝ E :=
     { carrier := {x | A x = b}
-      smul_vsub_vadd_mem := by
+      smul_vsub_vadd_mem' := by
         simp only [mem_setOf_eq]
         intro _ _ _ _  hp1 hp2 hp3
         rw [vsub_eq_sub, vadd_eq_add, map_add, map_smul, map_sub,
@@ -150,7 +137,7 @@ theorem innerProduct_is_affinesubspace (β : E) (b : ℝ) :
   ∃ (H : AffineSubspace ℝ E), H = {x | ⟪x, β⟫ = b} := by
   refine ⟨{
     carrier := {x | ⟪x, β⟫ = b}
-    smul_vsub_vadd_mem := by
+    smul_vsub_vadd_mem' := by
       intro c p₁ p₂ p₃ h₁ h₂ h₃
       change ⟪c • (p₁ -ᵥ p₂) +ᵥ p₃, β⟫ = b
       simp [vsub_eq_sub, vadd_eq_add, smul_sub]
@@ -184,7 +171,7 @@ theorem solution_space_of_linear_system_is_affine' {m n : ℕ} (A : Matrix (Fin 
 
 lemma exists_matrix_representing_submodule_as_kernel (n : ℕ)
   (L : Submodule ℝ (EuclideanSpace ℝ (Fin n))) : ∃ (m : ℕ) (A : Matrix (Fin m) (Fin n) ℝ),
-    (L : Set (EuclideanSpace ℝ (Fin n))) = {x | A.mulVec x = 0} := by
+    (L : Set (EuclideanSpace ℝ (Fin n))) = {x | A.mulVec x.ofLp = 0} := by
   let L_orth := L.orthogonal
   let m := finrank ℝ L_orth
   let B := finBasis ℝ L_orth
@@ -200,10 +187,10 @@ lemma exists_matrix_representing_submodule_as_kernel (n : ℕ)
       · rw [Submodule.mem_orthogonal]
         intro y hy
         rw [inner_eq_zero_symm, ← Subtype.coe_mk y hy, ← Basis.sum_repr B ⟨y, hy⟩]
-        simp only [AddSubmonoidClass.coe_finset_sum, SetLike.val_smul]
+        simp only [Submodule.coe_sum, SetLike.val_smul]
         simp_rw [inner_sum, inner_smul_right, h,mul_zero, Finset.sum_const_zero]
-    _ ↔ x ∈ {x | A.mulVec x = 0} := by
-      change (∀ (i : Fin (finrank ℝ ↥L_orth)), ⟪x, ↑(B i)⟫ = 0) ↔ A.mulVec x = 0
+    _ ↔ x ∈ {x : EuclideanSpace ℝ (Fin n) | A.mulVec x.ofLp = 0} := by
+      change (∀ (i : Fin (finrank ℝ ↥L_orth)), ⟪x, ↑(B i)⟫ = 0) ↔ A.mulVec x.ofLp = 0
       rw [funext_iff]
       apply forall_congr'
       simp only [Pi.zero_apply]
@@ -213,7 +200,7 @@ lemma exists_matrix_representing_submodule_as_kernel (n : ℕ)
 theorem affine_representation_of_linear_system' (n : ℕ)
   (H : AffineSubspace ℝ (EuclideanSpace ℝ (Fin n))) :∃ (m : ℕ)
   (A : Matrix (Fin m) (Fin n) ℝ) (b : Fin m → ℝ),
-  {x: (EuclideanSpace ℝ (Fin n)) | A.mulVec x = b} = H := by
+  {x: (EuclideanSpace ℝ (Fin n)) | A.mulVec x.ofLp = b} = H := by
   by_cases h_empty: (H : Set (EuclideanSpace ℝ (Fin n)) ) = ∅
   · use 1, 0, fun _ => 1
     rw [h_empty]
@@ -227,10 +214,10 @@ theorem affine_representation_of_linear_system' (n : ℕ)
   have h_nonempty : (H : Set (EuclideanSpace ℝ (Fin n))).Nonempty := by
     rwa [Set.nonempty_iff_ne_empty]
   rcases h_nonempty with ⟨a, a_mem_H⟩
-  let b := A.mulVec a; use m, A, b; ext x
+  let b := A.mulVec a.ofLp; use m, A, b; ext x
   calc
-    A.mulVec x = b ↔ A.mulVec x = A.mulVec a := by simp only [b]
-    _ ↔ A.mulVec (x - a) = 0 := by rw [Matrix.mulVec_sub, sub_eq_zero]
+    A.mulVec x.ofLp = b ↔ A.mulVec x.ofLp = A.mulVec a.ofLp := by simp only [b]
+    _ ↔ A.mulVec (x - a).ofLp = 0 := by rw [WithLp.ofLp_sub, Matrix.mulVec_sub, sub_eq_zero]
     _ ↔ x - a ∈ L := by
       rw [← SetLike.mem_coe, h_L_eq_ker_A]
       exact Eq.to_iff rfl
@@ -252,14 +239,15 @@ theorem affine_representation_of_linear_system : ∀ (H : AffineSubspace ℝ E),
     (by exact Eq.symm finrank_euclideanSpace_fin)
   let H' : AffineSubspace ℝ (EuclideanSpace ℝ (Fin n)) := H.comap (e.toAffineEquiv.symm.toAffineMap)
   rcases affine_representation_of_linear_system' n H' with ⟨m, A', b', h_eq⟩
-  let A : E →ₗ[ℝ] EuclideanSpace ℝ (Fin m) := (Matrix.toLin' A').comp e.toLinearMap
-  refine ⟨EuclideanSpace ℝ (Fin m), inferInstance, inferInstance, inferInstance, A, b', ?_⟩
+  let A : E →ₗ[ℝ] (Fin m → ℝ) := (Matrix.toLin' A').comp
+    ((WithLp.linearEquiv 2 ℝ (Fin n → ℝ)).toLinearMap.comp e.toLinearMap)
+  refine ⟨Fin m → ℝ, inferInstance, inferInstance, inferInstance, A, b', ?_⟩
   ext x
   simp only [mem_setOf_eq, SetLike.mem_coe]
   calc
-    A x = b' ↔ (Matrix.toLin' A') (e x) = b' := by
+    A x = b' ↔ (Matrix.toLin' A') (e x).ofLp = b' := by
       simp only [A]; rfl
-    _ ↔ A'.mulVec (e x) = b' := by
+    _ ↔ A'.mulVec (e x).ofLp = b' := by
       rw [Matrix.toLin'_apply]
     _ ↔ e x ∈ H' := by
       rw [← mem_coe, ← h_eq, Set.mem_setOf_eq]
@@ -286,8 +274,7 @@ theorem affine_is_iInter_of_finite_hyperplane (p : AffineSubspace ℝ E) :
   by_cases h : p = ⊥
   · refine ⟨1, fun _ => 0, fun _ => 1, ?_⟩
     ext x
-    simp only [ContinuousLinearMap.zero_apply, zero_ne_one, setOf_false, mem_iInter,
-      mem_empty_iff_false, forall_const, h, bot_coe]
+    simp [h]
   · sorry
 
 
@@ -297,12 +284,13 @@ theorem affine_is_iInter_of_finite_hyperplane (p : AffineSubspace ℝ E) :
 theorem affine_as_intersection_of_hyperplanes {n : ℕ} (p : AffineSubspace ℝ (Fin n → ℝ)) :
     ∃ (k : ℕ) (A : Matrix (Fin k) (Fin n) ℝ) (b : Fin k → ℝ),
       (p : Set (Fin n → ℝ)) = ⋂ (i : Fin k), {x | (A.mulVec x) i = b i} := by
-  let p' : AffineSubspace ℝ (EuclideanSpace ℝ (Fin n)) := p
+  let p' : AffineSubspace ℝ (EuclideanSpace ℝ (Fin n)) :=
+    p.comap (WithLp.linearEquiv 2 ℝ (Fin n → ℝ)).toAffineEquiv.toAffineMap
   rcases affine_representation_of_linear_system' n p' with ⟨k, A, b, h⟩
   use k, A, b
-  have : (p : Set (Fin n → ℝ)) = (p' : Set (EuclideanSpace ℝ (Fin n))) := rfl
-  rw [this, h.symm]
   ext x
+  have hx : x ∈ p ↔ WithLp.toLp 2 x ∈ p' := Iff.rfl
+  rw [SetLike.mem_coe, hx, ← SetLike.mem_coe, ← h]
   simp only [Set.mem_setOf_eq, Set.mem_iInter]
   exact ⟨fun h i => congr_fun h i, fun h => funext h⟩
 
@@ -709,7 +697,7 @@ def P_carrier : Set (EuclideanSpace ℝ (Fin 3)) :=
 
 def P_example : AffineSubspace ℝ (EuclideanSpace ℝ (Fin 3)) :=
   { carrier := P_carrier
-    smul_vsub_vadd_mem := by
+    smul_vsub_vadd_mem' := by
       intro c p1 p2 p3 hp1 hp2 hp3
       simp only [vsub_eq_sub, vadd_eq_add]
       unfold P_carrier at *

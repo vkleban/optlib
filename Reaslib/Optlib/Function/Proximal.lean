@@ -3,8 +3,7 @@ Copyright (c) 2024 Shengyang Xu, Chenyi Li. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Shengyang Xu, Chenyi Li
 -/
-import Mathlib.Topology.Semicontinuous
-import Mathlib.Analysis.Convex.Basic
+import Mathlib
 import Reaslib.Optlib.Convex.Subgradient
 import Reaslib.Optlib.Function.Lsmooth
 import Reaslib.Optlib.Convex.StronglyConvex
@@ -36,7 +35,7 @@ def prox_set (f : E → ℝ) (x : E) : Set E := {u | prox_prop f x u}
 /-
   if the proximal set is nonempty then we can choose the point that satisfies the proximal property
 -/
-def prox_point (f : E → ℝ) (x : E) (h : ∃ y, prox_set f x y) : E :=
+def prox_point (f : E → ℝ) (x : E) (h : ∃ y, y ∈ prox_set f x) : E :=
   Classical.choose h
 
 variable [ProperSpace E]
@@ -147,11 +146,7 @@ theorem prox_set_compact_of_lowersemi (f : E → ℝ) (hc : LowerSemicontinuous 
   · use x'; simp [prox_set]; rw [prox_prop, isMinOn_iff]
     intro v _; exact minima v
   · have aux : prox_set f x = {x | IsMinOn g univ x} := by
-      simp [prox_set]; ext y
-      constructor
-      · intro yin; simp [prox_prop] at yin; simp; exact yin
-      · intro yin; simp; rw [prox_prop]
-        simp at yin; exact yin
+      ext y; exact Iff.rfl
     have nes : Nonempty S := by use x; simp [S]
     rw [eq] at compacts; rw [eq] at nes
     rw [aux] -- apply IsCompact_isMinOn_of_isCompact_preimage hc nes compacts
@@ -290,11 +285,7 @@ theorem prox_set_compact_of_convex (f : E → ℝ) (hc : ContinuousOn f univ)
   · use x'; simp [prox_set]; rw [prox_prop, isMinOn_iff]
     intro v _; exact minima v
   · have aux : prox_set f x = {x | IsMinOn g univ x} := by
-      simp [prox_set]; ext y
-      constructor
-      · intro yin; simp [prox_prop] at yin; simp; exact yin
-      · intro yin; simp; rw [prox_prop]
-        simp at yin; exact yin
+      ext y; exact Iff.rfl
     have nes : Nonempty S := by use z; simp [S]
     rw [eq] at compacts; rw [eq] at nes
     rw [aux] -- apply IsCompact_isMinOn_of_isCompact_preimage hc nes compacts
@@ -328,13 +319,13 @@ theorem prox_well_define_convex (f : E → ℝ) (hc : ContinuousOn f univ)
 -/
 def prox_point_c (f : E → ℝ) (x : E) (hc : LowerSemicontinuous f)
     (lbdf : BddBelow (f '' univ)) : E :=
-  have h : ∃ y, prox_set f x y := by
+  have h : ∃ y, y ∈ prox_set f x := by
     apply prox_well_define f hc lbdf x
   Classical.choose h
 
 def prox_point_c' (f : E → ℝ) (x : E) (hc : ContinuousOn f univ)
     (hconv : ConvexOn ℝ univ f) : E :=
-  have h : ∃ y, prox_set f x y := by
+  have h : ∃ y, y ∈ prox_set f x := by
     apply prox_well_define_convex f hc hconv x
   Classical.choose h
 
@@ -381,8 +372,8 @@ lemma convex_of_norm_sq {s : Set E} (x : E) (conv : Convex ℝ s) :
     rw [norm_smul, norm_smul, mul_pow, mul_pow]; simp
     nth_rw 3 [← mul_one a]; nth_rw 3 [← one_mul b]
     rw [← absum1]; ring_nf; rw [add_right_comm]
-    apply add_le_add_right
-    rw [add_comm]; apply add_le_add_right
+    apply add_le_add_left
+    rw [add_comm]; apply add_le_add_left
     calc
       inner ℝ (a • u) (b • v) * 2 ≤ ‖a • u‖ * ‖b • v‖ * 2 := by
         rw [mul_le_mul_iff_left₀]
@@ -577,12 +568,7 @@ theorem prox_iff_subderiv (f : E → ℝ) (hfun : ConvexOn ℝ univ f) :
   let g := fun u ↦ ‖u - x‖ ^ 2 / 2
   have hg : ConvexOn ℝ Set.univ g := by apply convex_of_norm_sq x (convex_univ)
   have hcg : ContinuousOn g univ := by
-    simp only [g]; apply ContinuousOn.div
-    apply ContinuousOn.pow _
-    · apply ContinuousOn.norm
-      apply ContinuousOn.sub continuousOn_id continuousOn_const
-    · apply continuousOn_const
-    · simp
+    exact (((continuous_id.sub continuous_const).norm.pow 2).div_const 2).continuousOn
   suffices 0 ∈ SubderivAt (f + g) u ↔ x - u ∈ SubderivAt f u by exact this
   have : SubderivAt (f + g) u = SubderivAt (g + f) u := by
     unfold SubderivAt; ext z; rw [Set.mem_setOf, Set.mem_setOf];
